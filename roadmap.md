@@ -8,6 +8,7 @@
 # Novos ajustes de WhatsApp e datas
 - [x] Incluir Anfitriões nos grupos de envio em massa dos cadastros.
 - [x] Corrigir dia, horário e fila das mensagens recorrentes.
-- [ ] Confirmar com Marcius o texto do aviso do Impacto antes de reprogramá-lo.
+- [x] Confirmar o aviso do Impacto e reprogramá-lo para domingo às 10h até 06/12.
+- [ ] Confirmar o início do envio autorizado dos 49 avisos.
 - [x] Permitir digitação e seleção por calendário nos campos de data.
 - [x] Testar as regras e as telas sem disparar mensagens reais.
