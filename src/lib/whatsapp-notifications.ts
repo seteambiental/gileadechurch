@@ -103,6 +103,7 @@ export type SegmentoEnvio =
   | "lideres_ministerio"
   | "lideres_casa_refugio"
   | "supervisores_casa_refugio"
+  | "anfitrioes_casa_refugio"
   | "sindicos_condominio"
   | "pastores"
   | "integrantes_ministerio";

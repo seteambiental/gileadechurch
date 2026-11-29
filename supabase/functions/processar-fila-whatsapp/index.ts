@@ -97,6 +97,26 @@ async function buscarTituloEvento(supabase: any, eventoId?: string | null) {
   return null;
 }
 
+async function atualizarLogEmergenciaRecorrente(
+  supabase: any,
+  item: any,
+  status: "enviado" | "falhou",
+  erro?: string,
+) {
+  if (item.tipo !== "emergencia_recorrente" || !item.evento_id) return;
+  await supabase
+    .from("emergencia_envios_log")
+    .update({
+      status,
+      erro: erro || null,
+      ...(status === "enviado" ? { enviado_em: new Date().toISOString() } : {}),
+    })
+    .eq("evento_id", item.evento_id)
+    .eq("tipo_envio", "recorrente")
+    .eq("telefone_destino", item.destinatario_telefone)
+    .eq("status", "em_fila");
+}
+
 async function prepararConteudoFila(supabase: any, item: any) {
   const conteudo = String(item.conteudo || "");
   if (!/\{\s*(NOME|NOME_COMPLETO|EVENTO)\s*\}/i.test(conteudo)) return conteudo;
@@ -276,6 +296,7 @@ Deno.serve(async (req) => {
           provider_status_code: recibo.providerStatusCode,
           provider_response: recibo.raw,
         });
+        await atualizarLogEmergenciaRecorrente(supabase, item, "enviado");
         enviados++;
       } catch (err) {
         const msg = err instanceof Error ? err.message : "Erro desconhecido";
@@ -307,6 +328,7 @@ Deno.serve(async (req) => {
             fila_id: item.id,
             tentativas: tentativaAtual,
           });
+          await atualizarLogEmergenciaRecorrente(supabase, item, "falhou", msg);
           descartados++;
         } else {
           // Backoff dinâmico: base * factor^(n-1)

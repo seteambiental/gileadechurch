@@ -1,6 +1,7 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { enfileirarComDedupe } from "../_shared/whatsapp-queue.ts";
+import { funcoesDoSegmento } from "../_shared/whatsapp-segmentos.ts";
 import { campoDoFormularioHabilitado } from "../_shared/evento-formulario.ts";
 import {
   enviarTextoWhatsApp,
@@ -1319,6 +1320,7 @@ serve(async (req) => {
     //  - 'lideres_ministerio'
     //  - 'lideres_casa_refugio'
     //  - 'supervisores_casa_refugio'
+    //  - 'anfitrioes_casa_refugio'
     //  - 'sindicos_condominio'
     //  - 'pastores'
     //  - 'integrantes_ministerio' (requer ministerioId)
@@ -1358,17 +1360,9 @@ serve(async (req) => {
         if (error) throw new Error('Erro buscando membros');
         for (const r of todos || []) memberIdsSet.add(r.id);
       }
-      if (segmentos.includes('lideres_ministerio')) {
-        await coletarPorFuncao(['lider_ministerio']);
-      }
-      if (segmentos.includes('lideres_casa_refugio')) {
-        await coletarPorFuncao(['lider_casa_refugio', 'secretario_casa_refugio']);
-      }
-      if (segmentos.includes('supervisores_casa_refugio')) {
-        await coletarPorFuncao(['supervisor_casa_refugio']);
-      }
-      if (segmentos.includes('sindicos_condominio')) {
-        await coletarPorFuncao(['sindico_condominio']);
+      for (const segmento of segmentos) {
+        const funcoes = funcoesDoSegmento(segmento);
+        if (funcoes.length > 0) await coletarPorFuncao(funcoes);
       }
       if (segmentos.includes('pastores')) {
         // Pastores são identificados via user_roles
@@ -1415,7 +1409,8 @@ serve(async (req) => {
         .from('members')
         .select('id, full_name, whatsapp')
         .in('id', ids)
-        .not('whatsapp', 'is', null);
+        .not('whatsapp', 'is', null)
+        .or('excluido.is.null,excluido.eq.false');
       if (destError) throw new Error('Erro carregando destinatários');
 
       let enfileirados = 0;

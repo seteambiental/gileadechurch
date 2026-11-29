@@ -1,7 +1,10 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
-import { enviarMidiaWhatsApp, enviarTextoWhatsApp } from "../_shared/whatsapp-sender.ts";
-import { recorrenciaExpirou } from "../_shared/recorrencia-envio.ts";
+import { enfileirarComDedupe } from "../_shared/whatsapp-queue.ts";
+import {
+  dataLocalIgreja,
+  motivoParaNaoEnviar,
+} from "../_shared/recorrencia-envio.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -12,6 +15,7 @@ const corsHeaders = {
 function primeiroNomeDe(nome?: string | null) {
   return (nome || "").trim().split(/\s+/)[0] || "";
 }
+
 function preencherTemplate(template: string, vars: any) {
   const nomeCompleto = (vars.nomeCompleto || "").trim();
   const valores: Record<string, string> = {
@@ -27,6 +31,7 @@ function preencherTemplate(template: string, vars: any) {
     template,
   );
 }
+
 function formatarDataPt(data?: string | null) {
   if (!data) return "";
   try {
@@ -38,14 +43,6 @@ function formatarDataPt(data?: string | null) {
   } catch {
     return data;
   }
-}
-async function enviarTexto(telefone: string, mensagem: string) {
-  return await enviarTextoWhatsApp(telefone, mensagem);
-}
-
-function delayBulk() {
-  const ms = Math.floor(Math.random() * 15_000) + 15_000;
-  return new Promise((res) => setTimeout(res, ms));
 }
 
 /** Normaliza telefone para comparação: apenas dígitos, últimos 8. */
@@ -60,115 +57,151 @@ serve(async (req) => {
   }
 
   try {
+    const body = await req.json().catch(() => ({}));
+    const dryRun = body?.dryRun === true;
+    const agora = dryRun && body?.agora ? new Date(body.agora) : new Date();
+    if (Number.isNaN(agora.getTime())) {
+      return new Response(JSON.stringify({ error: "Data de simulação inválida" }), {
+        status: 400,
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+
     const supabase = createClient(
       Deno.env.get("SUPABASE_URL")!,
       Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!,
     );
+    const hojeStr = dataLocalIgreja(agora);
 
-    // Data de referência no horário da igreja (UTC-3), sem virar o dia às 21h.
-    const hojeStr = new Date(Date.now() - 3 * 60 * 60 * 1000).toISOString().slice(0, 10);
-
-    const { data: configs } = await supabase
+    const { data: configs, error: configsError } = await supabase
       .from("evento_emergencia_config")
       .select("*")
       .eq("ativo", true)
       .eq("enviar_recorrente", true);
+    if (configsError) throw configsError;
 
-    let totalEnviados = 0;
+    let totalEnfileirados = 0;
     let totalEventos = 0;
     const detalhes: any[] = [];
 
     for (const cfg of configs || []) {
-      // A data final é inclusiva: no dia seguinte a recorrência é interrompida.
-      if (recorrenciaExpirou(hojeStr, cfg.data_fim_recorrencia)) continue;
-
-      // Verifica evento ativo (não passou)
-      const tabela =
-        cfg.evento_tipo === "impacto" ? "impacto_eventos" : "agenda_igreja";
+      const tabela = cfg.evento_tipo === "impacto" ? "impacto_eventos" : "agenda_igreja";
       const campoData = cfg.evento_tipo === "impacto" ? "data_inicio" : "data_evento";
-      const campoFim = "data_fim";
-      const { data: evento } = await supabase
+      const { data: evento, error: eventoError } = await supabase
         .from(tabela)
-        .select(`id, titulo, ${campoData}, ${campoFim}`)
+        .select(`id, titulo, ${campoData}, data_fim`)
         .eq("id", cfg.evento_id)
         .maybeSingle();
-      if (!evento) continue;
-      const dataRef =
-        (evento as any)[campoFim] || (evento as any)[campoData];
-      if (dataRef && dataRef < hojeStr) continue; // evento encerrado
+      if (eventoError) throw eventoError;
+      if (!evento) {
+        detalhes.push({ evento_id: cfg.evento_id, motivo: "evento_nao_encontrado" });
+        continue;
+      }
 
-      // Verifica intervalo
-      const inicio = cfg.data_inicio_recorrencia || (evento as any)[campoData];
-      if (inicio && inicio > hojeStr) continue; // ainda não começou
+      const dataRef = (evento as any).data_fim || (evento as any)[campoData];
+      if (dataRef && dataRef < hojeStr) {
+        detalhes.push({
+          evento_id: cfg.evento_id,
+          titulo: (evento as any).titulo,
+          motivo: "evento_encerrado",
+        });
+        continue;
+      }
 
-      // Último envio recorrente registrado
-      const { data: ultimo } = await supabase
+      const { data: ultimo, error: ultimoError } = await supabase
         .from("emergencia_envios_log")
         .select("enviado_em")
         .eq("evento_id", cfg.evento_id)
         .eq("evento_tipo", cfg.evento_tipo)
         .eq("tipo_envio", "recorrente")
+        .in("status", ["enviado", "em_fila"])
         .order("enviado_em", { ascending: false })
         .limit(1)
         .maybeSingle();
+      if (ultimoError) throw ultimoError;
 
-      if (ultimo?.enviado_em) {
-        const diasDesde = Math.floor(
-          (Date.now() - new Date(ultimo.enviado_em).getTime()) / 86_400_000,
-        );
-        if (diasDesde < (cfg.frequencia_dias || 7)) continue;
+      const motivo = motivoParaNaoEnviar(cfg, agora, ultimo?.enviado_em);
+      if (motivo) {
+        detalhes.push({
+          evento_id: cfg.evento_id,
+          titulo: (evento as any).titulo,
+          motivo,
+        });
+        continue;
       }
 
-      // Buscar inscrições
-      const { data: inscricoes } = await supabase
+      const { data: inscricoes, error: inscricoesError } = await supabase
         .from("impacto_inscricoes")
         .select(
           "id, nome, telefone, telefone_emergencia, telefone_responsavel, nome_responsavel",
         )
         .eq("evento_id", cfg.evento_id)
         .neq("status_pagamento", "cancelado");
+      if (inscricoesError) throw inscricoesError;
 
       const dataFmt = formatarDataPt((evento as any)[campoData]);
       const mensagemBase = (cfg.mensagem_recorrente || "").trim();
-      if (!mensagemBase) continue;
+      if (!mensagemBase) {
+        detalhes.push({
+          evento_id: cfg.evento_id,
+          titulo: (evento as any).titulo,
+          motivo: "mensagem_vazia",
+        });
+        continue;
+      }
 
-      // Telefones dos próprios participantes — nunca podem receber a mensagem de emergência
+      // Telefones dos próprios participantes nunca recebem a mensagem de emergência.
       const telefonesParticipantes = new Set<string>();
       (inscricoes || []).forEach((r: any) => {
         const k = chaveTelefone(r.telefone);
         if (k) telefonesParticipantes.add(k);
       });
 
-      let enviadosEvento = 0;
+      let enfileiradosEvento = 0;
+      let duplicados = 0;
+      let simulados = 0;
       const list = inscricoes || [];
-      for (let i = 0; i < list.length; i++) {
-        const insc = list[i] as any;
+      for (const item of list) {
+        const insc = item as any;
         const tel = (insc.telefone_emergencia || insc.telefone_responsavel || "")
           .toString()
           .replace(/\D/g, "");
         if (!tel || tel.length < 10) continue;
-        // Nunca enviar a mensagem de emergência para um número de participante
         if (telefonesParticipantes.has(chaveTelefone(tel))) continue;
+
         const final = preencherTemplate(mensagemBase, {
           nomeCompleto: insc.nome,
           nomeEmergencia: insc.nome_responsavel,
           evento: (evento as any).titulo,
           data: dataFmt,
         });
+
+        if (dryRun) {
+          simulados++;
+          continue;
+        }
+
         try {
-          if (cfg.midia_recorrente_url) {
-            await enviarMidiaWhatsApp(
-              tel,
-              cfg.midia_recorrente_url,
-              final,
-              undefined,
-              cfg.midia_recorrente_nome || undefined,
-            );
-          } else {
-            await enviarTexto(tel, final);
+          const fila = await enfileirarComDedupe(supabase, {
+            tipo: "emergencia_recorrente",
+            segmento: "emergencia",
+            destinatario_telefone: tel,
+            destinatario_nome: insc.nome_responsavel || insc.nome,
+            conteudo: final,
+            midia_url: cfg.midia_recorrente_url || null,
+            evento_id: cfg.evento_id,
+          });
+
+          if (!fila.enfileirado) {
+            if (fila.motivo?.startsWith("Duplicata")) {
+              duplicados++;
+              continue;
+            }
+            throw new Error(fila.motivo || "Não foi possível colocar na fila");
           }
-          enviadosEvento++;
-          await supabase.from("emergencia_envios_log").insert({
+
+          enfileiradosEvento++;
+          const { error: logError } = await supabase.from("emergencia_envios_log").insert({
             inscricao_id: insc.id,
             evento_id: cfg.evento_id,
             evento_tipo: cfg.evento_tipo,
@@ -177,17 +210,9 @@ serve(async (req) => {
             nome_contato_emergencia: insc.nome_responsavel,
             nome_participante: insc.nome,
             mensagem_enviada: final,
-            status: "enviado",
+            status: "em_fila",
           });
-          await supabase.from("comunicacao_envios").insert({
-            tipo: "emergencia_recorrente",
-            segmento: "emergencia",
-            destinatario_telefone: tel,
-            destinatario_nome: insc.nome_responsavel,
-            conteudo: final,
-            status: "enviado",
-            evento_id: cfg.evento_id,
-          });
+          if (logError) console.error("Erro ao registrar mensagem em fila:", logError.message);
         } catch (err) {
           const msg = err instanceof Error ? err.message : String(err);
           await supabase.from("emergencia_envios_log").insert({
@@ -202,30 +227,28 @@ serve(async (req) => {
             status: "falhou",
             erro: msg,
           });
-          await supabase.from("comunicacao_envios").insert({
-            tipo: "emergencia_recorrente",
-            segmento: "emergencia",
-            destinatario_telefone: tel,
-            destinatario_nome: insc.nome_responsavel,
-            conteudo: final,
-            status: "erro",
-            erro_mensagem: msg,
-            evento_id: cfg.evento_id,
-          });
         }
-        if (i < list.length - 1) await delayBulk();
       }
+
       totalEventos++;
-      totalEnviados += enviadosEvento;
+      totalEnfileirados += enfileiradosEvento;
       detalhes.push({
         evento_id: cfg.evento_id,
         titulo: (evento as any).titulo,
-        enviados: enviadosEvento,
+        enfileirados: enfileiradosEvento,
+        duplicados,
+        ...(dryRun ? { destinatarios_simulados: simulados } : {}),
       });
     }
 
     return new Response(
-      JSON.stringify({ success: true, totalEventos, totalEnviados, detalhes }),
+      JSON.stringify({
+        success: true,
+        simulacao: dryRun,
+        totalEventos,
+        totalEnfileirados,
+        detalhes,
+      }),
       { headers: { ...corsHeaders, "Content-Type": "application/json" } },
     );
   } catch (err) {

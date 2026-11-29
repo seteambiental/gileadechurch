@@ -34,6 +34,7 @@ const SEGMENTOS: { value: SegmentoEnvio; label: string; help?: string }[] = [
   { value: "lideres_ministerio", label: "Líderes de Ministério" },
   { value: "lideres_casa_refugio", label: "Líderes de Casa Refúgio" },
   { value: "supervisores_casa_refugio", label: "Supervisores de Casa Refúgio" },
+  { value: "anfitrioes_casa_refugio", label: "Anfitriões de Casa Refúgio" },
   { value: "sindicos_condominio", label: "Síndicos de Condomínio" },
   { value: "pastores", label: "Pastores" },
   { value: "integrantes_ministerio", label: "Integrantes de Ministério (escolha o ministério abaixo)" },
@@ -100,6 +101,8 @@ export default function WhatsappSegmentadoDialog({ open, onOpenChange }: Props) 
         await coletarPorFuncao(["lider_casa_refugio", "secretario_casa_refugio"]);
       if (segmentos.includes("supervisores_casa_refugio"))
         await coletarPorFuncao(["supervisor_casa_refugio"]);
+      if (segmentos.includes("anfitrioes_casa_refugio"))
+        await coletarPorFuncao(["anfitriao_casa_refugio"]);
       if (segmentos.includes("sindicos_condominio"))
         await coletarPorFuncao(["sindico_condominio"]);
       if (segmentos.includes("pastores")) {
@@ -134,7 +137,8 @@ export default function WhatsappSegmentadoDialog({ open, onOpenChange }: Props) 
         .from("members")
         .select("id, full_name, whatsapp")
         .in("id", ids)
-        .not("whatsapp", "is", null);
+        .not("whatsapp", "is", null)
+        .or("excluido.is.null,excluido.eq.false");
       return dest || [];
     },
   });
