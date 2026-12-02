@@ -3,3 +3,5 @@
 - Internal data access rules use public.is_church_user() (account with a role or linked to an active member), never just "signed in"; signup is open, so any account could otherwise read everything.
 - Keep event participant phone corrections in inscricao-telefone and update both Impacto and Agenda contact fields; message sending must use the corrected number without changing event or payment state.
 - Donation declarations (Ação Social) keep donors in acao_social_doadores keyed by unique CPF/CNPJ digits so later donations reuse them; CNPJ data comes from BrasilAPI, CPF from members then manual.
+
+- Look up CNPJ data through the consultar-cnpj function (BrasilAPI, then CNPJá fallback); browsers can fail calling BrasilAPI directly.

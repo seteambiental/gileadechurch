@@ -169,9 +169,8 @@ function DeclaracaoFormDialog({ declaracao, onClose, onSaved }: { declaracao: De
         }
       } else {
         // 3) Consulta pública de CNPJ
-        const r = await fetch(`https://brasilapi.com.br/api/cnpj/v1/${doc}`);
-        if (!r.ok) { setAviso("Não foi possível consultar o CNPJ automaticamente. Preencha manualmente."); return; }
-        const j = await r.json();
+        const { data: j, error: erroCnpj } = await supabase.functions.invoke("consultar-cnpj", { body: { cnpj: doc } });
+        if (erroCnpj || !j || j.error) { setAviso("Não foi possível consultar o CNPJ automaticamente. Preencha manualmente."); return; }
         const socio = (j.qsa || [])[0];
         setDoador((d) => ({ ...d, documento: doc, nome: j.razao_social || "", nome_fantasia: j.nome_fantasia || null,
           email: j.email ? String(j.email).toLowerCase() : d.email,
@@ -182,6 +181,8 @@ function DeclaracaoFormDialog({ declaracao, onClose, onSaved }: { declaracao: De
           representante_nome: d.representante_nome || socio?.nome_socio || null }));
         setAviso("Dados da empresa preenchidos automaticamente. Confira o representante legal.");
       }
+    } catch {
+      setAviso("Não foi possível consultar automaticamente. Preencha manualmente.");
     } finally { setBuscando(false); }
   };
 
