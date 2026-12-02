@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "@/contexts/AuthContext";
 import { isAuthBypassed } from "@/lib/auth-bypass";
-import { ArrowLeft, Loader2, Heart, Users, Building2, HandHeart, BarChart3, Home } from "lucide-react";
+import { ArrowLeft, Loader2, Heart, Users, Building2, HandHeart, BarChart3, Home, FileText } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -10,6 +10,7 @@ import logoGileade from "@/assets/logo-gileade.jpeg";
 import { AcaoSocialFamiliasTab } from "@/components/acao-social/AcaoSocialFamiliasTab";
 import { AcaoSocialInstituicoesTab } from "@/components/acao-social/AcaoSocialInstituicoesTab";
 import { AcaoSocialAjudasTab } from "@/components/acao-social/AcaoSocialAjudasTab";
+import { AcaoSocialDeclaracoesTab } from "@/components/acao-social/AcaoSocialDeclaracoesTab";
 import { AcaoSocialRelatoriosTab } from "@/components/acao-social/AcaoSocialRelatoriosTab";
 
 import { useQuery } from "@tanstack/react-query";
@@ -103,7 +104,7 @@ const AcaoSocialPage = () => {
       {/* Main Content */}
       <main className="container mx-auto px-4 py-6">
         {/* Stats Cards */}
-        <div className="grid gap-4 md:grid-cols-4 mb-6">
+        <div className="grid gap-4 md:grid-cols-5 mb-6">
           <Card className="bg-card border-border">
             <CardContent className="pt-6">
               <div className="flex items-center gap-3">
@@ -159,7 +160,7 @@ const AcaoSocialPage = () => {
         </div>
 
         <Tabs value={activeTab} onValueChange={setActiveTab}>
-          <TabsList className="grid w-full grid-cols-4 mb-6">
+          <TabsList className="grid w-full grid-cols-5 mb-6">
             <TabsTrigger value="familias" className="flex items-center gap-2">
               <Users className="w-4 h-4" />
               <span className="hidden sm:inline">Famílias</span>
@@ -171,6 +172,10 @@ const AcaoSocialPage = () => {
             <TabsTrigger value="ajudas" className="flex items-center gap-2">
               <HandHeart className="w-4 h-4" />
               <span className="hidden sm:inline">Ajudas</span>
+            </TabsTrigger>
+            <TabsTrigger value="declaracoes" className="flex items-center gap-2">
+              <FileText className="w-4 h-4" />
+              <span className="hidden sm:inline">Declarações</span>
             </TabsTrigger>
             <TabsTrigger value="relatorios" className="flex items-center gap-2">
               <BarChart3 className="w-4 h-4" />
@@ -188,6 +193,10 @@ const AcaoSocialPage = () => {
 
           <TabsContent value="ajudas">
             <AcaoSocialAjudasTab />
+          </TabsContent>
+
+          <TabsContent value="declaracoes">
+            <AcaoSocialDeclaracoesTab />
           </TabsContent>
 
           <TabsContent value="relatorios">

@@ -95,6 +95,139 @@ export type Database = {
           },
         ]
       }
+      acao_social_declaracoes: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          data_doacao: string
+          descricao: string | null
+          doador_id: string
+          id: string
+          numero: number
+          quantidade: number
+          unidade: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          data_doacao?: string
+          descricao?: string | null
+          doador_id: string
+          id?: string
+          numero?: number
+          quantidade: number
+          unidade: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          data_doacao?: string
+          descricao?: string | null
+          doador_id?: string
+          id?: string
+          numero?: number
+          quantidade?: number
+          unidade?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "acao_social_declaracoes_doador_id_fkey"
+            columns: ["doador_id"]
+            isOneToOne: false
+            referencedRelation: "acao_social_doadores"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      acao_social_doadores: {
+        Row: {
+          bairro: string | null
+          cep: string | null
+          cidade: string | null
+          complemento: string | null
+          created_at: string
+          documento: string
+          email: string | null
+          endereco: string | null
+          estado: string | null
+          id: string
+          member_id: string | null
+          nome: string
+          nome_fantasia: string | null
+          numero: string | null
+          representante_cpf: string | null
+          representante_nome: string | null
+          representante_whatsapp: string | null
+          tipo_documento: string
+          updated_at: string
+          whatsapp: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          bairro?: string | null
+          cep?: string | null
+          cidade?: string | null
+          complemento?: string | null
+          created_at?: string
+          documento: string
+          email?: string | null
+          endereco?: string | null
+          estado?: string | null
+          id?: string
+          member_id?: string | null
+          nome: string
+          nome_fantasia?: string | null
+          numero?: string | null
+          representante_cpf?: string | null
+          representante_nome?: string | null
+          representante_whatsapp?: string | null
+          tipo_documento: string
+          updated_at?: string
+          whatsapp?: string | null
+        }
+        Update: {
+          bairro?: string | null
+          cep?: string | null
+          cidade?: string | null
+          complemento?: string | null
+          created_at?: string
+          documento?: string
+          email?: string | null
+          endereco?: string | null
+          estado?: string | null
+          id?: string
+          member_id?: string | null
+          nome?: string
+          nome_fantasia?: string | null
+          numero?: string | null
+          representante_cpf?: string | null
+          representante_nome?: string | null
+          representante_whatsapp?: string | null
+          tipo_documento?: string
+          updated_at?: string
+          whatsapp?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "acao_social_doadores_member_id_fkey"
+            columns: ["member_id"]
+            isOneToOne: false
+            referencedRelation: "members"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "acao_social_doadores_member_id_fkey"
+            columns: ["member_id"]
+            isOneToOne: false
+            referencedRelation: "members_safe"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       acao_social_familia_membros: {
         Row: {
           created_at: string
