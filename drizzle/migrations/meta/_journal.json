@@ -64,6 +64,13 @@
       "when": 1796249630874,
       "tag": "0008_declaracoes_doacao",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1796303912428,
+      "tag": "0009_sincronizar_tipo_impacto_para_agenda",
+      "breakpoints": true
     }
   ]
 }

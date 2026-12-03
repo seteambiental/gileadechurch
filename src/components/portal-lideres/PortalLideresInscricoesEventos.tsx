@@ -90,18 +90,25 @@ export const PortalLideresInscricoesEventos = ({
       // Pagamentos são lançados pela administração em impacto_inscricoes — buscar o status real lá
       const { data: pagos } = await supabase
         .from("impacto_inscricoes")
-        .select("member_id, nome, telefone, status_pagamento")
+        .select("member_id, nome, telefone, status_pagamento, tipo_inscricao")
         .eq("evento_id", selectedEventId!);
       const norm = (t: any) => String(t || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim().replace(/\s+/g, " ");
       const dig = (t: any) => String(t || "").replace(/\D/g, "");
       const byMember = new Map<string, string>();
       const byNome = new Map<string, string>();
       const byTel = new Map<string, string>();
+      // Tipo de inscrição também vem da lista do Impacto (mesma usada no Financeiro e na aba Inscrições)
+      const tipoMember = new Map<string, string>();
+      const tipoNome = new Map<string, string>();
       (pagos || []).forEach((p: any) => {
         const st = String(p.status_pagamento || "pendente").toLowerCase();
         if (p.member_id) byMember.set(p.member_id, st);
         if (p.nome) byNome.set(norm(p.nome), st);
         if (dig(p.telefone).length >= 10) byTel.set(dig(p.telefone), st);
+        if (p.tipo_inscricao) {
+          if (p.member_id) tipoMember.set(p.member_id, p.tipo_inscricao);
+          if (p.nome) tipoNome.set(norm(p.nome), p.tipo_inscricao);
+        }
       });
       return (data || []).map((i: any) => {
         const original = String(i.status_pagamento || "pendente").toLowerCase();
@@ -109,7 +116,8 @@ export const PortalLideresInscricoesEventos = ({
         if (!st) st = (i.member_id && byMember.get(i.member_id)) || byNome.get(norm(i.nome_participante)) || byTel.get(dig(i.telefone_contato));
         if (!st) st = original === "confirmado" ? "pago" : original;
         if (st === "confirmado") st = "pago";
-        return { ...i, status_pagamento: st };
+        const tipo = (i.member_id && tipoMember.get(i.member_id)) || tipoNome.get(norm(i.nome_participante)) || i.tipo_inscricao;
+        return { ...i, status_pagamento: st, tipo_inscricao: tipo };
       });
     },
     enabled: !!selectedEventId,
