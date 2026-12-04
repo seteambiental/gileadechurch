@@ -83,7 +83,7 @@ const PortalLideres = () => {
     memberMinistries,
     memberCasasRefugio,
   } = useMemberPortal();
-  const { isAdmin, isStrictAdmin } = useUserAccess(user?.id);
+  const { isAdmin, isStrictAdmin, loading: loadingAccess } = useUserAccess(user?.id);
   const [activeSection, setActiveSection] = useState<string | null>(null);
   const [subNavBackFn, setSubNavBackFn] = useState<(() => void) | null>(null);
 
@@ -178,7 +178,7 @@ const PortalLideres = () => {
     await signOut();
   };
 
-  if (authLoading || loadingProfile) {
+  if (authLoading || loadingProfile || loadingAccess) {
     return (
       <div className="min-h-screen bg-background flex items-center justify-center">
         <Loader2 className="w-8 h-8 text-secondary animate-spin" />
@@ -210,8 +210,11 @@ const PortalLideres = () => {
   const hasKidsAccess = !!kidsLiderInfo;
   const hasLeaderRole = !!portalAccess && LEADER_ROLES.includes(portalAccess.role);
   // Members without a leader role but with granted event access get restricted entry
-  const onlyInscricoesAccess = !hasLeaderRole && !hasKidsAccess && temAcessoInscricoes;
-  if (!portalAccess || (!hasLeaderRole && !hasKidsAccess && !temAcessoInscricoes)) {
+  // Admin e Pastor Geral (por perfil de acesso ou função) veem todos os eventos
+  const verTodosEventos = isStrictAdmin || portalAccess?.role === "pastor_geral";
+  const podeVerInscricoes = verTodosEventos || temAcessoInscricoes;
+  const onlyInscricoesAccess = !hasLeaderRole && !hasKidsAccess && podeVerInscricoes;
+  if (!podeVerInscricoes && (!portalAccess || (!hasLeaderRole && !hasKidsAccess))) {
     return (
       <div className="min-h-screen bg-background flex items-center justify-center p-4">
         <div className="text-center max-w-md">
@@ -250,7 +253,7 @@ const PortalLideres = () => {
     return labels[role] || role;
   };
 
-  const canEdit = portalAccess!.role !== "integrante_ministerio";
+  const canEdit = portalAccess?.role !== "integrante_ministerio";
 
   // Build combined ministries list (include PG from kids_lideres if not already present)
   const allMinistries = [...memberMinistries];
@@ -285,7 +288,7 @@ const PortalLideres = () => {
   });
 
   // Inscrições de Eventos: admin e Pastor Geral veem todos; demais perfis, somente os liberados
-  if (isStrictAdmin || temAcessoInscricoes) {
+  if (podeVerInscricoes) {
     menuItems.push({
       id: "inscricoes-eventos",
       label: "Inscrições de Eventos",
@@ -322,7 +325,7 @@ const PortalLideres = () => {
   // Casas Refúgio
   if (
     memberCasasRefugio.length > 0 ||
-    ["pastor_geral", "pastor_auxiliar", "sindico_condominio", "supervisor_condominio", "supervisor_casa_refugio", "lider_casa_refugio", "secretario_casa_refugio"].includes(portalAccess!.role)
+    ["pastor_geral", "pastor_auxiliar", "sindico_condominio", "supervisor_condominio", "supervisor_casa_refugio", "lider_casa_refugio", "secretario_casa_refugio"].includes(portalAccess?.role ?? "")
   ) {
     menuItems.push({
       id: "casas-refugio",
@@ -334,7 +337,7 @@ const PortalLideres = () => {
   }
 
   // Condomínios
-  if (["pastor_geral", "pastor_auxiliar", "sindico_condominio"].includes(portalAccess!.role)) {
+  if (["pastor_geral", "pastor_auxiliar", "sindico_condominio"].includes(portalAccess?.role ?? "")) {
     menuItems.push({
       id: "condominios",
       label: "Condomínios",
@@ -346,7 +349,7 @@ const PortalLideres = () => {
 
   // Aprovações
   if (
-    ["pastor_geral", "pastor_auxiliar", "sindico_condominio", "supervisor_condominio", "supervisor_casa_refugio", "lider_casa_refugio", "secretario_casa_refugio", "lider_ministerio"].includes(portalAccess!.role)
+    ["pastor_geral", "pastor_auxiliar", "sindico_condominio", "supervisor_condominio", "supervisor_casa_refugio", "lider_casa_refugio", "secretario_casa_refugio", "lider_ministerio"].includes(portalAccess?.role ?? "")
   ) {
     menuItems.push({
       id: "aprovacoes",
@@ -404,7 +407,7 @@ const PortalLideres = () => {
         return (
           <PortalLideresInscricoesEventos
             memberId={memberProfile.id}
-            verTodosEventos={isStrictAdmin}
+            verTodosEventos={verTodosEventos}
             onSubNavChange={handleSubNavChange}
           />
         );
@@ -447,7 +450,7 @@ const PortalLideres = () => {
                 ministryId={ministry.id}
                 ministryName={ministry.name}
                 isLider={ministry.isLider}
-                canEdit={ministry.isLider || portalAccess!.role === "pastor_geral" || portalAccess!.role === "pastor_auxiliar"}
+                canEdit={ministry.isLider || portalAccess?.role === "pastor_geral" || portalAccess?.role === "pastor_auxiliar"}
                 portalAccess={portalAccess}
                 memberId={memberProfile.id}
                 onSubNavChange={handleSubNavChange}
@@ -460,7 +463,7 @@ const PortalLideres = () => {
                 ministryId={ministry.id}
                 ministryName={ministry.name}
                 isLider={ministry.isLider}
-                canEdit={ministry.isLider || portalAccess!.role === "pastor_geral" || portalAccess!.role === "pastor_auxiliar"}
+                canEdit={ministry.isLider || portalAccess?.role === "pastor_geral" || portalAccess?.role === "pastor_auxiliar"}
                 portalAccess={portalAccess}
                 onSubNavChange={handleSubNavChange}
               />
@@ -472,7 +475,7 @@ const PortalLideres = () => {
               ministryName={ministry.name}
               ministrySlug={slug}
               isLider={ministry.isLider}
-              canEdit={ministry.isLider || portalAccess!.role === "pastor_geral" || portalAccess!.role === "pastor_auxiliar"}
+              canEdit={ministry.isLider || portalAccess?.role === "pastor_geral" || portalAccess?.role === "pastor_auxiliar"}
               portalAccess={portalAccess}
               onSubNavChange={handleSubNavChange}
             />
@@ -531,7 +534,7 @@ const PortalLideres = () => {
               <div className="hidden sm:block text-right">
                 <span className="text-sm font-medium block">{memberProfile.full_name.split(" ")[0]}</span>
                 <Badge variant="outline" className="text-[10px]">
-                  {getRoleLabel(portalAccess!.role)}
+                  {portalAccess ? getRoleLabel(portalAccess.role) : "Administrador"}
                 </Badge>
               </div>
             </div>
