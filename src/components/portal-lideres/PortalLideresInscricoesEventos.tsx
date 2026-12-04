@@ -17,12 +17,14 @@ import {
 } from "@/components/ui/select";
 import { includesNormalized } from "@/lib/text-utils";
 import { Loader2, CalendarDays, MapPin, Phone, ChevronRight, Users, MessageCircle, Filter, ShieldAlert } from "lucide-react";
-import { format, subDays } from "date-fns";
-import { parseLocalDate } from "@/lib/date-utils";
+import { format } from "date-fns";
+import { parseLocalDate, todayDateStr } from "@/lib/date-utils";
+import { filtrarEventosPortalMinisterio } from "@/lib/eventos-visiveis";
 import { ptBR } from "date-fns/locale";
 
 interface PortalLideresInscricoesEventosProps {
   memberId: string;
+  verTodosEventos?: boolean;
   onSubNavChange?: (backFn: (() => void) | null) => void;
 }
 
@@ -46,6 +48,7 @@ const tipoInscricaoLabels: Record<string, string> = {
 
 export const PortalLideresInscricoesEventos = ({
   memberId,
+  verTodosEventos = false,
   onSubNavChange,
 }: PortalLideresInscricoesEventosProps) => {
   const [selectedEventId, setSelectedEventId] = useState<string | null>(null);
@@ -55,24 +58,40 @@ export const PortalLideresInscricoesEventos = ({
   const [filterTipos, setFilterTipos] = useState<string[]>([]);
   const [envioOpen, setEnvioOpen] = useState(false);
 
-  // Eventos aos quais o membro tem acesso (somente atuais: futuros e até 7 dias após o término)
+  // Admin e Pastor Geral veem todos os eventos com inscrições; demais perfis, somente os liberados
   const { data: eventos = [], isLoading: loadingEventos } = useQuery({
-    queryKey: ["portal-lideres-acesso-eventos", memberId],
+    queryKey: ["portal-lideres-acesso-eventos", memberId, verTodosEventos],
     queryFn: async () => {
+      const hoje = todayDateStr();
+      if (verTodosEventos) {
+        const { data, error } = await supabase
+          .from("agenda_igreja")
+          .select("id, titulo, data_evento, data_fim, local, tipo_evento, cor")
+          .eq("necessita_inscricao", true)
+          .order("data_evento", { ascending: false });
+        if (error) throw error;
+        return filtrarEventosPortalMinisterio(data || [], {
+          verTodosEventos: true,
+          eventoIdsComAcesso: [],
+          hojeStr: hoje,
+        });
+      }
+
       const { data, error } = await supabase
         .from("evento_inscricoes_acessos")
         .select("evento_id, agenda_igreja(id, titulo, data_evento, data_fim, local, tipo_evento, cor)")
         .eq("member_id", memberId);
       if (error) throw error;
-      const corte = format(subDays(new Date(), 7), "yyyy-MM-dd");
-      const fimEvento = (e: any) => e.data_fim || e.data_evento || "";
-      return (data || [])
+      const eventosLiberados = (data || [])
         .map((r: any) => r.agenda_igreja)
-        .filter(Boolean)
-        .filter((e: any) => fimEvento(e) >= corte)
-        .sort((a: any, b: any) =>
-          (b.data_evento || "").localeCompare(a.data_evento || "")
-        );
+        .filter(Boolean);
+      return filtrarEventosPortalMinisterio(eventosLiberados, {
+        verTodosEventos: false,
+        eventoIdsComAcesso: eventosLiberados.map((evento: any) => evento.id),
+        hojeStr: hoje,
+      }).sort((a: any, b: any) =>
+        (b.data_evento || "").localeCompare(a.data_evento || "")
+      );
     },
     enabled: !!memberId,
   });
@@ -184,7 +203,9 @@ export const PortalLideresInscricoesEventos = ({
         <div>
           <h2 className="font-heading font-bold text-lg">Inscrições de Eventos</h2>
           <p className="text-sm text-muted-foreground">
-            Eventos aos quais você tem acesso para acompanhar as inscrições
+            {verTodosEventos
+              ? "Todos os eventos com inscrições para você acompanhar"
+              : "Eventos aos quais você tem acesso para acompanhar as inscrições"}
           </p>
         </div>
 

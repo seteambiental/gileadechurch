@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { eventoAindaVisivel } from "@/lib/eventos-visiveis";
+import { eventoAindaVisivel, filtrarEventosPortalMinisterio } from "@/lib/eventos-visiveis";
 
 describe("eventoAindaVisivel", () => {
   it("evento futuro aparece", () => {
@@ -14,5 +14,41 @@ describe("eventoAindaVisivel", () => {
   });
   it("conta pela data de término, não pela de início", () => {
     expect(eventoAindaVisivel({ data_inicio: "2026-11-01", data_fim: "2026-11-10" }, "2026-11-16")).toBe(true);
+  });
+});
+
+describe("acesso aos eventos no Portal Ministério", () => {
+  const eventos = [
+    { id: "liberado", data_evento: "2026-12-13", data_fim: "2026-12-13" },
+    { id: "nao-liberado", data_evento: "2026-12-20", data_fim: "2026-12-20" },
+  ];
+
+  it("admin vê todos os eventos atuais, mesmo sem liberação individual", () => {
+    const visiveis = filtrarEventosPortalMinisterio(eventos, {
+      verTodosEventos: true,
+      eventoIdsComAcesso: [],
+      hojeStr: "2026-12-04",
+    });
+    expect(visiveis.map((evento) => evento.id)).toEqual(["liberado", "nao-liberado"]);
+  });
+
+  it("demais perfis continuam vendo apenas os eventos liberados", () => {
+    const visiveis = filtrarEventosPortalMinisterio(eventos, {
+      verTodosEventos: false,
+      eventoIdsComAcesso: ["liberado"],
+      hojeStr: "2026-12-04",
+    });
+    expect(visiveis.map((evento) => evento.id)).toEqual(["liberado"]);
+  });
+
+  it("acesso total do admin não ressuscita eventos encerrados há mais de 7 dias", () => {
+    const visiveis = filtrarEventosPortalMinisterio([
+      { id: "antigo", data_evento: "2026-11-20", data_fim: "2026-11-22" },
+    ], {
+      verTodosEventos: true,
+      eventoIdsComAcesso: [],
+      hojeStr: "2026-12-04",
+    });
+    expect(visiveis).toEqual([]);
   });
 });

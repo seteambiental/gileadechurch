@@ -5,6 +5,11 @@
 - [x] Corrigir o PIX do CR Express para pixgileade@gmail.com.
 - [x] Testar as regras e conferir as telas no computador e no celular.
 
+# Visão de eventos no Portal Ministério
+- [x] Administradores e Pastores Gerais veem todos os eventos com inscrições, sem liberação individual.
+- [x] Manter a janela de eventos atuais e encerrados há até 7 dias.
+- [x] Testar a exceção administrativa e conferir a tela autenticada.
+
 # Novos ajustes de WhatsApp e datas
 - [x] Incluir Anfitriões nos grupos de envio em massa dos cadastros.
 - [x] Corrigir dia, horário e fila das mensagens recorrentes.

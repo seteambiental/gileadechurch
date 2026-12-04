@@ -18,3 +18,19 @@ export function eventoAindaVisivel(
   const corte = format(subDays(parseLocalDate(hojeStr), DIAS_APOS_TERMINO), "yyyy-MM-dd");
   return fim >= corte;
 }
+
+/** Admin e Pastor Geral não dependem de liberações individuais para acompanhar eventos. */
+export function filtrarEventosPortalMinisterio<T extends {
+  id: string;
+  data_fim?: string | null;
+  data_evento?: string | null;
+}>(
+  eventos: T[],
+  opcoes: { verTodosEventos: boolean; eventoIdsComAcesso: string[]; hojeStr: string },
+): T[] {
+  const idsComAcesso = new Set(opcoes.eventoIdsComAcesso);
+  return eventos.filter((evento) =>
+    (opcoes.verTodosEventos || idsComAcesso.has(evento.id)) &&
+    eventoAindaVisivel(evento, opcoes.hojeStr)
+  );
+}

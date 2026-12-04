@@ -83,7 +83,7 @@ const PortalLideres = () => {
     memberMinistries,
     memberCasasRefugio,
   } = useMemberPortal();
-  const { isAdmin } = useUserAccess(user?.id);
+  const { isAdmin, isStrictAdmin } = useUserAccess(user?.id);
   const [activeSection, setActiveSection] = useState<string | null>(null);
   const [subNavBackFn, setSubNavBackFn] = useState<(() => void) | null>(null);
 
@@ -284,8 +284,8 @@ const PortalLideres = () => {
     color: "hsl(280, 70%, 55%)",
   });
 
-  // Inscrições de Eventos (acesso concedido em eventos específicos)
-  if (temAcessoInscricoes) {
+  // Inscrições de Eventos: admin e Pastor Geral veem todos; demais perfis, somente os liberados
+  if (isStrictAdmin || temAcessoInscricoes) {
     menuItems.push({
       id: "inscricoes-eventos",
       label: "Inscrições de Eventos",
@@ -404,6 +404,7 @@ const PortalLideres = () => {
         return (
           <PortalLideresInscricoesEventos
             memberId={memberProfile.id}
+            verTodosEventos={isStrictAdmin}
             onSubNavChange={handleSubNavChange}
           />
         );
