@@ -78,6 +78,13 @@
       "when": 1796304571132,
       "tag": "0010_restringir_leituras_internas",
       "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1796683857412,
+      "tag": "0011_inativar_impacto_ao_excluir_agenda",
+      "breakpoints": true
     }
   ]
 }

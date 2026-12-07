@@ -139,7 +139,8 @@ export const InscricoesDashboard = () => {
     queryFn: async () => {
       const { data, error } = await supabase
         .from("impacto_eventos")
-        .select("id, titulo, data_inicio, local, limite_vagas, tem_custo, valor_inscricao");
+        .select("id, titulo, data_inicio, local, limite_vagas, tem_custo, valor_inscricao")
+        .eq("ativo", true);
       if (error) throw error;
       return data || [];
     },

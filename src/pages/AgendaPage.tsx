@@ -143,10 +143,14 @@ const AgendaPage = () => {
       const { error } = await supabase.from("agenda_igreja").delete().eq("id", id);
       if (error) throw error;
     },
-    onSuccess: () => {
+    onSuccess: async () => {
       queryClient.invalidateQueries({ queryKey: ["agenda-eventos"] });
       queryClient.invalidateQueries({ queryKey: ["eventos-com-flyer-public"] });
       queryClient.invalidateQueries({ queryKey: ["eventos-com-flyer-admin"] });
+      await queryClient.invalidateQueries({ predicate: (query) =>
+        query.queryKey.some((key) => typeof key === "string" &&
+          (key.startsWith("impacto-eventos") || key.startsWith("agenda-eventos") || key === "eventos-dashboard"))
+      });
       toast({ title: "Evento excluído com sucesso" });
       setEventoParaExcluir(null);
     },

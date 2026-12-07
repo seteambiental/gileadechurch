@@ -6,3 +6,4 @@
 
 - Look up CNPJ data through the consultar-cnpj function (BrasilAPI, then CNPJá fallback); browsers can fail calling BrasilAPI directly.
 - Event confirmation payment labels use the shared payment helper and persisted event settings; free events and absent payment methods must not produce a payment line.
+- Deleting an Agenda event deactivates its same-ID Impacto copy through a database trigger; active unified lists filter Impacto by ativo and deletion invalidates their caches to prevent orphan events without deleting history.

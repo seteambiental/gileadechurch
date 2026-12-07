@@ -919,6 +919,10 @@ export const EventoFormDialog = ({
       queryClient.invalidateQueries({ queryKey: ["agenda-eventos"] });
       queryClient.invalidateQueries({ queryKey: ["eventos-com-flyer-public"] });
       queryClient.invalidateQueries({ queryKey: ["eventos-com-flyer-admin"] });
+      await queryClient.invalidateQueries({ predicate: (query) =>
+        query.queryKey.some((key) => typeof key === "string" &&
+          (key.startsWith("impacto-eventos") || key.startsWith("agenda-eventos") || key === "eventos-dashboard"))
+      });
       onOpenChange(false);
     } catch (error: any) {
       toast({ variant: "destructive", title: "Erro", description: error.message });

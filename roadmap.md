@@ -1,4 +1,5 @@
 # Ajustes de mensagens e CR Express
+- [x] Retirar a confraternização excluída das listas ativas e sincronizar futuras exclusões sem apagar histórico.
 - [x] Limitar mensagens recorrentes por uma data final opcional.
 - [x] Permitir imagem ou vídeo nas mensagens recorrentes.
 - [x] Remover a preferência de Beliche quando o evento não solicitar esse campo.
