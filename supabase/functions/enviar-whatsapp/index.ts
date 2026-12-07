@@ -3,6 +3,7 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { enfileirarComDedupe } from "../_shared/whatsapp-queue.ts";
 import { funcoesDoSegmento } from "../_shared/whatsapp-segmentos.ts";
 import { campoDoFormularioHabilitado } from "../_shared/evento-formulario.ts";
+import { formaPagamentoNaConfirmacao } from "../_shared/confirmacao-pagamento.ts";
 import {
   enviarTextoWhatsApp,
   enviarImagemWhatsApp,
@@ -612,13 +613,6 @@ serve(async (req) => {
       
       const horaFormatada = evento?.hora_inicio ? ` às ${evento.hora_inicio.substring(0, 5)}` : '';
       
-      const formaPagamentoMap: Record<string, string> = {
-        pix: 'PIX',
-        cartao_credito: 'Cartão de Crédito',
-        cartao_debito: 'Cartão de Débito'
-      };
-      const formaPagamentoLabel = formaPagamentoMap[inscricao.forma_pagamento] || inscricao.forma_pagamento;
-
       const belicheMap: Record<string, string> = {
         cima: 'Beliche de cima',
         baixo: 'Beliche de baixo',
@@ -627,7 +621,7 @@ serve(async (req) => {
       const belicheLabel = belicheMap[inscricao.preferencia_beliche || 'indiferente'] || 'Sem preferência';
       const { data: eventoConfig } = await supabase
         .from('agenda_igreja')
-        .select('campos_formulario')
+        .select('campos_formulario, tem_custo')
         .eq('id', inscricao.evento_id)
         .maybeSingle();
       const eventoPedeBeliche = campoDoFormularioHabilitado(
@@ -635,6 +629,12 @@ serve(async (req) => {
         'preferencia_beliche',
       );
       const belicheLine = eventoPedeBeliche ? `\n🛏️ *Preferência:* ${belicheLabel}` : '';
+      const formaPagamentoLabel = formaPagamentoNaConfirmacao(
+        eventoConfig?.tem_custo ?? evento?.tem_custo,
+        eventoConfig?.campos_formulario ?? evento?.campos_formulario,
+        inscricao.forma_pagamento,
+      );
+      const pagamentoLine = formaPagamentoLabel ? `\n\n💳 *Forma de pagamento:* ${formaPagamentoLabel}` : '';
 
       let observacoesEspeciais = '';
       if (inscricao.tem_alergia_alimentar && inscricao.descricao_alergia) {
@@ -665,7 +665,7 @@ serve(async (req) => {
             preferencia: eventoPedeBeliche ? belicheLabel : '',
             responsavel: inscricao.nome_responsavel,
           })}${grupoWhatsappBlock}`
-        : `✅ *INSCRIÇÃO CONFIRMADA!*\n\nOlá, ${primeiroNome}! 👋\n\nSua inscrição para *${evento?.titulo || 'o evento'}* foi recebida com sucesso!\n\n📅 *Data:* ${dataFormatada}${horaFormatada}\n📍 *Local:* ${evento?.local || 'A confirmar'}\n\n💳 *Forma de pagamento:* ${formaPagamentoLabel}${belicheLine}${observacoesEspeciais}\n\n${inscricao.is_menor ? `👨‍👩‍👧 *Responsável:* ${inscricao.nome_responsavel}\n` : ''}Em breve entraremos em contato com mais detalhes.${grupoWhatsappBlock}\n\nDeus abençoe! 🙏\n\n_Igreja Gileade_ 💙`;
+        : `✅ *INSCRIÇÃO CONFIRMADA!*\n\nOlá, ${primeiroNome}! 👋\n\nSua inscrição para *${evento?.titulo || 'o evento'}* foi recebida com sucesso!\n\n📅 *Data:* ${dataFormatada}${horaFormatada}\n📍 *Local:* ${evento?.local || 'A confirmar'}${pagamentoLine}${belicheLine}${observacoesEspeciais}\n\n${inscricao.is_menor ? `👨‍👩‍👧 *Responsável:* ${inscricao.nome_responsavel}\n` : ''}Em breve entraremos em contato com mais detalhes.${grupoWhatsappBlock}\n\nDeus abençoe! 🙏\n\n_Igreja Gileade_ 💙`;
       
       // Enfileira (rastreável + retentativa) ao invés de envio direto
       const rConf = await enfileirarComDedupe(supabase, {

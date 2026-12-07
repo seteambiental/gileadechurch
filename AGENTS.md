@@ -5,3 +5,4 @@
 - Donation declarations (Ação Social) keep donors in acao_social_doadores keyed by unique CPF/CNPJ digits so later donations reuse them; CNPJ data comes from BrasilAPI, CPF from members then manual.
 
 - Look up CNPJ data through the consultar-cnpj function (BrasilAPI, then CNPJá fallback); browsers can fail calling BrasilAPI directly.
+- Event confirmation payment labels use the shared payment helper and persisted event settings; free events and absent payment methods must not produce a payment line.
