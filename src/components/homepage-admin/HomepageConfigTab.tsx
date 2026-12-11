@@ -23,6 +23,10 @@ import EnvioEmergenciaDialog from "@/components/impacto/EnvioEmergenciaDialog";
 import WhatsappAnexoUpload, { detectWhatsappAnexoType, type WhatsappAnexo } from "@/components/whatsapp/WhatsappAnexoUpload";
 import { ManualDateInput } from "@/components/ui/manual-date-input";
 import { isoDateToManual } from "@/lib/manual-date";
+import {
+  dateTimeLocalIgrejaParaIso,
+  isoParaDateTimeLocalIgreja,
+} from "@/lib/datetime-igreja";
 
 type TipoMensagem =
   | "confirmacao_inscricao"
@@ -499,9 +503,7 @@ const HomepageConfigTab = () => {
       );
       setRecCfg({
         modo_envio: ((emergCfg?.modo_envio as any) === "unico" ? "unico" : "recorrente"),
-        data_envio_unico: emergCfg?.data_envio_unico
-          ? String(emergCfg.data_envio_unico).slice(0, 16)
-          : null,
+        data_envio_unico: isoParaDateTimeLocalIgreja(emergCfg?.data_envio_unico),
         recorrencia_tipo: (emergCfg?.recorrencia_tipo as any) || "semana",
         recorrencia_dias_semana: emergCfg?.recorrencia_dias_semana || [],
         recorrencia_meses: emergCfg?.recorrencia_meses || [],
@@ -540,8 +542,8 @@ const HomepageConfigTab = () => {
           frequencia_dias: emergCfg?.frequencia_dias ?? 7,
           modo_envio: recCfg.modo_envio,
           data_envio_unico:
-            recCfg.modo_envio === "unico" && recCfg.data_envio_unico
-              ? new Date(recCfg.data_envio_unico).toISOString()
+            recCfg.modo_envio === "unico"
+              ? dateTimeLocalIgrejaParaIso(recCfg.data_envio_unico)
               : null,
           recorrencia_tipo: recCfg.recorrencia_tipo,
           recorrencia_dias_semana: recCfg.recorrencia_dias_semana,
@@ -551,10 +553,8 @@ const HomepageConfigTab = () => {
           recorrencia_hora: recCfg.recorrencia_hora,
           data_fim_recorrencia:
             recCfg.modo_envio === "recorrente" ? recCfg.data_fim_recorrencia : null,
-          midia_recorrente_url:
-            recCfg.modo_envio === "recorrente" ? anexoRecorrente?.url || null : null,
-          midia_recorrente_nome:
-            recCfg.modo_envio === "recorrente" ? anexoRecorrente?.fileName || null : null,
+          midia_recorrente_url: anexoRecorrente?.url || null,
+          midia_recorrente_nome: anexoRecorrente?.fileName || null,
         };
         const { error } = await supabase
           .from("evento_emergencia_config")

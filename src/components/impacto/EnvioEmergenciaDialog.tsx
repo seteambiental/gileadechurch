@@ -18,6 +18,7 @@ import { Send, Loader2, Search, MessageCircle } from "lucide-react";
 import { formatPhone } from "@/lib/masks";
 import { Checkbox } from "@/components/ui/checkbox";
 import WhatsappAnexoUpload, { type WhatsappAnexo } from "@/components/whatsapp/WhatsappAnexoUpload";
+import MensagensProgramadasEvento from "@/components/whatsapp/MensagensProgramadasEvento";
 import {
   Select,
   SelectContent,
@@ -53,6 +54,8 @@ interface Props {
   intervaloMinutos?: number;
   /** Esconde o seletor de evento de origem (portal do líder). */
   lockOrigem?: boolean;
+  /** A programação automática fica disponível apenas nas telas de gestão. */
+  permitirProgramacao?: boolean;
 }
 
 export default function EnvioEmergenciaDialog({
@@ -65,6 +68,7 @@ export default function EnvioEmergenciaDialog({
   idsIniciais,
   intervaloMinutos,
   lockOrigem,
+  permitirProgramacao = true,
 }: Props) {
   const [destino, setDestino] = useState<"todos" | "um" | "selecionados">("todos");
   const [contatoTipo, setContatoTipo] = useState<"principal" | "emergencia">("principal");
@@ -684,6 +688,19 @@ export default function EnvioEmergenciaDialog({
           </div>
 
           <WhatsappAnexoUpload value={anexo} onChange={setAnexo} disabled={enviando} />
+
+          {permitirProgramacao && (
+            <MensagensProgramadasEvento
+              eventoId={eventoId}
+              eventoTipo={eventoTipo}
+              mensagemAtual={mensagem}
+              anexoAtual={anexo}
+              tipoMensagemAtual={
+                (templateSel ? templateSel.split(":").pop() : "") ||
+                (contatoTipo === "emergencia" ? "contato_emergencia" : "aviso_importante")
+              }
+            />
+          )}
 
           {destino === "todos" && totalComTelefone > 1 && (
             <p className="text-xs text-amber-700 bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-900 rounded p-2">

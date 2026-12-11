@@ -1152,6 +1152,7 @@ const EventosFinalizadosTab = () => {
           eventoId={whatsappEvento.id}
           eventoTipo="impacto"
           eventoTitulo={whatsappEvento.titulo}
+          permitirProgramacao={false}
         />
       )}
     </div>

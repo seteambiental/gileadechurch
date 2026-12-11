@@ -3,7 +3,9 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { enfileirarComDedupe } from "../_shared/whatsapp-queue.ts";
 import {
   dataLocalIgreja,
+  destinatarioTipoParaMensagem,
   motivoParaNaoEnviar,
+  tabelaInscricoesParaEvento,
 } from "../_shared/recorrencia-envio.ts";
 
 const corsHeaders = {
@@ -51,6 +53,36 @@ function chaveTelefone(tel?: string | null) {
   return d.length >= 8 ? d.slice(-8) : "";
 }
 
+async function buscarUltimoEnvio(supabase: any, cfg: any, tipoMensagem: string) {
+  const { data, error } = await supabase
+    .from("emergencia_envios_log")
+    .select("enviado_em")
+    .eq("config_id", cfg.id)
+    .in("status", ["enviado", "em_fila"])
+    .order("enviado_em", { ascending: false })
+    .limit(1)
+    .maybeSingle();
+  if (error) throw error;
+  if (data) return data;
+
+  // Antes do vínculo por configuração, só existiam mensagens de emergência.
+  // O histórico antigo continua válido somente para esse tipo.
+  if (tipoMensagem !== "contato_emergencia") return null;
+  const { data: legado, error: legadoError } = await supabase
+    .from("emergencia_envios_log")
+    .select("enviado_em")
+    .eq("evento_id", cfg.evento_id)
+    .eq("evento_tipo", cfg.evento_tipo)
+    .eq("tipo_envio", "recorrente")
+    .is("config_id", null)
+    .in("status", ["enviado", "em_fila"])
+    .order("enviado_em", { ascending: false })
+    .limit(1)
+    .maybeSingle();
+  if (legadoError) throw legadoError;
+  return legado;
+}
+
 serve(async (req) => {
   if (req.method === "OPTIONS") {
     return new Response(null, { headers: corsHeaders });
@@ -73,11 +105,16 @@ serve(async (req) => {
     );
     const hojeStr = dataLocalIgreja(agora);
 
-    const { data: configs, error: configsError } = await supabase
+    const configIdSimulacao = dryRun && typeof body?.configId === "string"
+      ? body.configId
+      : null;
+    let configsQuery = supabase
       .from("evento_emergencia_config")
-      .select("*")
-      .eq("ativo", true)
-      .eq("enviar_recorrente", true);
+      .select("*");
+    configsQuery = configIdSimulacao
+      ? configsQuery.eq("id", configIdSimulacao)
+      : configsQuery.eq("ativo", true).eq("enviar_recorrente", true);
+    const { data: configs, error: configsError } = await configsQuery;
     if (configsError) throw configsError;
 
     let totalEnfileirados = 0;
@@ -108,35 +145,29 @@ serve(async (req) => {
         continue;
       }
 
-      const { data: ultimo, error: ultimoError } = await supabase
-        .from("emergencia_envios_log")
-        .select("enviado_em")
-        .eq("evento_id", cfg.evento_id)
-        .eq("evento_tipo", cfg.evento_tipo)
-        .eq("tipo_envio", "recorrente")
-        .in("status", ["enviado", "em_fila"])
-        .order("enviado_em", { ascending: false })
-        .limit(1)
-        .maybeSingle();
-      if (ultimoError) throw ultimoError;
-
+      const tipoMensagem = cfg.tipo_mensagem || "contato_emergencia";
+      const destinatarioTipo = destinatarioTipoParaMensagem(tipoMensagem);
+      const ultimo = await buscarUltimoEnvio(supabase, cfg, tipoMensagem);
       const motivo = motivoParaNaoEnviar(cfg, agora, ultimo?.enviado_em);
       if (motivo) {
         detalhes.push({
           evento_id: cfg.evento_id,
           titulo: (evento as any).titulo,
+          tipo_mensagem: tipoMensagem,
           motivo,
         });
         continue;
       }
 
+      const tabelaInscricoes = tabelaInscricoesParaEvento(cfg.evento_tipo);
+      const camposInscricoes = tabelaInscricoes === "impacto_inscricoes"
+        ? "id, nome, telefone, telefone_emergencia, telefone_responsavel, nome_responsavel"
+        : "id, nome:nome_participante, telefone:telefone_contato, telefone_emergencia, telefone_responsavel, nome_responsavel";
       const { data: inscricoes, error: inscricoesError } = await supabase
-        .from("impacto_inscricoes")
-        .select(
-          "id, nome, telefone, telefone_emergencia, telefone_responsavel, nome_responsavel",
-        )
+        .from(tabelaInscricoes)
+        .select(camposInscricoes)
         .eq("evento_id", cfg.evento_id)
-        .neq("status_pagamento", "cancelado");
+        .or("status_pagamento.is.null,status_pagamento.neq.cancelado");
       if (inscricoesError) throw inscricoesError;
 
       const dataFmt = formatarDataPt((evento as any)[campoData]);
@@ -145,29 +176,43 @@ serve(async (req) => {
         detalhes.push({
           evento_id: cfg.evento_id,
           titulo: (evento as any).titulo,
+          tipo_mensagem: tipoMensagem,
           motivo: "mensagem_vazia",
         });
         continue;
       }
 
-      // Telefones dos próprios participantes nunca recebem a mensagem de emergência.
+      // Telefones dos próprios participantes nunca recebem mensagem de emergência.
       const telefonesParticipantes = new Set<string>();
-      (inscricoes || []).forEach((r: any) => {
-        const k = chaveTelefone(r.telefone);
-        if (k) telefonesParticipantes.add(k);
-      });
+      if (destinatarioTipo === "emergencia") {
+        (inscricoes || []).forEach((r: any) => {
+          const k = chaveTelefone(r.telefone);
+          if (k) telefonesParticipantes.add(k);
+        });
+      }
 
       let enfileiradosEvento = 0;
       let duplicados = 0;
       let simulados = 0;
+      let semTelefone = 0;
       const list = inscricoes || [];
       for (const item of list) {
         const insc = item as any;
-        const tel = (insc.telefone_emergencia || insc.telefone_responsavel || "")
-          .toString()
-          .replace(/\D/g, "");
-        if (!tel || tel.length < 10) continue;
-        if (telefonesParticipantes.has(chaveTelefone(tel))) continue;
+        const telRaw = destinatarioTipo === "principal"
+          ? insc.telefone
+          : insc.telefone_emergencia || insc.telefone_responsavel;
+        const tel = (telRaw || "").toString().replace(/\D/g, "");
+        if (!tel || tel.length < 10) {
+          semTelefone++;
+          continue;
+        }
+        if (
+          destinatarioTipo === "emergencia" &&
+          telefonesParticipantes.has(chaveTelefone(tel))
+        ) {
+          semTelefone++;
+          continue;
+        }
 
         const final = preencherTemplate(mensagemBase, {
           nomeCompleto: insc.nome,
@@ -184,12 +229,15 @@ serve(async (req) => {
         try {
           const fila = await enfileirarComDedupe(supabase, {
             tipo: "emergencia_recorrente",
-            segmento: "emergencia",
+            segmento: destinatarioTipo,
             destinatario_telefone: tel,
-            destinatario_nome: insc.nome_responsavel || insc.nome,
+            destinatario_nome: destinatarioTipo === "principal"
+              ? insc.nome
+              : insc.nome_responsavel || insc.nome,
             conteudo: final,
             midia_url: cfg.midia_recorrente_url || null,
             evento_id: cfg.evento_id,
+            config_id: cfg.id,
           });
 
           if (!fila.enfileirado) {
@@ -205,6 +253,7 @@ serve(async (req) => {
             inscricao_id: insc.id,
             evento_id: cfg.evento_id,
             evento_tipo: cfg.evento_tipo,
+            config_id: cfg.id,
             tipo_envio: "recorrente",
             telefone_destino: tel,
             nome_contato_emergencia: insc.nome_responsavel,
@@ -219,6 +268,7 @@ serve(async (req) => {
             inscricao_id: insc.id,
             evento_id: cfg.evento_id,
             evento_tipo: cfg.evento_tipo,
+            config_id: cfg.id,
             tipo_envio: "recorrente",
             telefone_destino: tel,
             nome_contato_emergencia: insc.nome_responsavel,
@@ -235,6 +285,10 @@ serve(async (req) => {
       detalhes.push({
         evento_id: cfg.evento_id,
         titulo: (evento as any).titulo,
+        tipo_mensagem: tipoMensagem,
+        destinatario_tipo: destinatarioTipo,
+        inscritos_encontrados: list.length,
+        sem_telefone: semTelefone,
         enfileirados: enfileiradosEvento,
         duplicados,
         ...(dryRun ? { destinatarios_simulados: simulados } : {}),

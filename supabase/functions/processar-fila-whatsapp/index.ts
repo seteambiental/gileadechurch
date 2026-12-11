@@ -104,7 +104,7 @@ async function atualizarLogEmergenciaRecorrente(
   erro?: string,
 ) {
   if (item.tipo !== "emergencia_recorrente" || !item.evento_id) return;
-  await supabase
+  let query = supabase
     .from("emergencia_envios_log")
     .update({
       status,
@@ -115,6 +115,8 @@ async function atualizarLogEmergenciaRecorrente(
     .eq("tipo_envio", "recorrente")
     .eq("telefone_destino", item.destinatario_telefone)
     .eq("status", "em_fila");
+  if (item.config_id) query = query.eq("config_id", item.config_id);
+  await query;
 }
 
 async function prepararConteudoFila(supabase: any, item: any) {

@@ -14,6 +14,22 @@ export type ConfiguracaoRecorrencia = {
 
 const TRES_HORAS_MS = 3 * 60 * 60 * 1000;
 
+/** Somente o tipo Contato de Emergência usa o telefone do responsável. */
+export function destinatarioTipoParaMensagem(
+  tipoMensagem?: string | null,
+): "principal" | "emergencia" {
+  return (tipoMensagem || "contato_emergencia") === "contato_emergencia"
+    ? "emergencia"
+    : "principal";
+}
+
+/** Cada origem de evento tem sua própria lista de inscritos. */
+export function tabelaInscricoesParaEvento(
+  eventoTipo?: string | null,
+): "impacto_inscricoes" | "inscricoes_eventos" {
+  return eventoTipo === "impacto" ? "impacto_inscricoes" : "inscricoes_eventos";
+}
+
 /** A data final é inclusiva: no dia seguinte o envio recorrente para. */
 export function recorrenciaExpirou(hoje: string, dataFim?: string | null): boolean {
   return Boolean(dataFim && hoje > dataFim);

@@ -85,6 +85,13 @@
       "when": 1796683857412,
       "tag": "0011_inativar_impacto_ao_excluir_agenda",
       "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "7",
+      "when": 1797018483898,
+      "tag": "0012_vincular_agendamentos_aos_envios",
+      "breakpoints": true
     }
   ]
 }

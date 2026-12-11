@@ -2050,6 +2050,7 @@ export type Database = {
       }
       comunicacao_fila: {
         Row: {
+          config_id: string | null
           conteudo: string
           created_at: string
           dedupe_hash: string
@@ -2072,6 +2073,7 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          config_id?: string | null
           conteudo: string
           created_at?: string
           dedupe_hash: string
@@ -2093,6 +2095,7 @@ export type Database = {
           updated_at?: string
         }
         Update: {
+          config_id?: string | null
           conteudo?: string
           created_at?: string
           dedupe_hash?: string
@@ -2113,7 +2116,15 @@ export type Database = {
           ultimo_erro?: string | null
           updated_at?: string
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "comunicacao_fila_config_id_fkey"
+            columns: ["config_id"]
+            isOneToOne: false
+            referencedRelation: "evento_emergencia_config"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       condominios: {
         Row: {
@@ -2714,6 +2725,7 @@ export type Database = {
       }
       emergencia_envios_log: {
         Row: {
+          config_id: string | null
           enviado_em: string
           enviado_por: string | null
           erro: string | null
@@ -2730,6 +2742,7 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          config_id?: string | null
           enviado_em?: string
           enviado_por?: string | null
           erro?: string | null
@@ -2745,6 +2758,7 @@ export type Database = {
           tipo_envio: string
         }
         Update: {
+          config_id?: string | null
           enviado_em?: string
           enviado_por?: string | null
           erro?: string | null
@@ -2759,7 +2773,15 @@ export type Database = {
           telefone_destino?: string
           tipo_envio?: string
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "emergencia_envios_log_config_id_fkey"
+            columns: ["config_id"]
+            isOneToOne: false
+            referencedRelation: "evento_emergencia_config"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       encontro_presencas: {
         Row: {

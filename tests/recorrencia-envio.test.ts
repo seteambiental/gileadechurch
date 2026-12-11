@@ -1,9 +1,30 @@
 import { describe, expect, test } from "bun:test";
 import {
   dataLocalIgreja,
+  destinatarioTipoParaMensagem,
   motivoParaNaoEnviar,
   recorrenciaExpirou,
+  tabelaInscricoesParaEvento,
 } from "../supabase/functions/_shared/recorrencia-envio";
+
+describe("destinatários das mensagens programadas", () => {
+  test("confirmação de inscrição vai ao telefone principal do participante", () => {
+    expect(destinatarioTipoParaMensagem("confirmacao_inscricao")).toBe("principal");
+  });
+
+  test("aviso importante vai ao telefone principal do participante", () => {
+    expect(destinatarioTipoParaMensagem("aviso_importante")).toBe("principal");
+  });
+
+  test("contato de emergência continua indo ao responsável", () => {
+    expect(destinatarioTipoParaMensagem("contato_emergencia")).toBe("emergencia");
+  });
+
+  test("evento da Agenda usa suas 62 inscrições, não a cópia do Impacto", () => {
+    expect(tabelaInscricoesParaEvento("agenda")).toBe("inscricoes_eventos");
+    expect(tabelaInscricoesParaEvento("impacto")).toBe("impacto_inscricoes");
+  });
+});
 
 describe("encerramento das mensagens recorrentes", () => {
   test("continua enviando no último dia informado", () => {
@@ -58,5 +79,16 @@ describe("dia e horário das mensagens recorrentes", () => {
     expect(motivoParaNaoEnviar(unico, domingo10h)).toBeNull();
     expect(motivoParaNaoEnviar(unico, domingo10h, "2026-11-29T13:01:00.000Z"))
       .toBe("envio_unico_ja_realizado");
+  });
+
+  test("libera o envio único das 14h35 na primeira verificação seguinte", () => {
+    const unico = {
+      modo_envio: "unico",
+      data_envio_unico: "2026-12-11T17:35:00.000Z",
+    };
+    expect(motivoParaNaoEnviar(unico, new Date("2026-12-11T17:34:00.000Z")))
+      .toBe("aguardando_horario");
+    expect(motivoParaNaoEnviar(unico, new Date("2026-12-11T17:40:00.000Z")))
+      .toBeNull();
   });
 });

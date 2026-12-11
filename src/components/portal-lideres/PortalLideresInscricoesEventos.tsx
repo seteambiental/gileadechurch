@@ -446,6 +446,7 @@ export const PortalLideresInscricoesEventos = ({
           eventoTitulo={selectedEventTitle}
           intervaloMinutos={5}
           lockOrigem
+          permitirProgramacao={false}
         />
       )}
     </div>

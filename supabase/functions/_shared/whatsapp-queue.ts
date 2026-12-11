@@ -10,6 +10,8 @@ export type FilaItem = {
   conteudo: string;
   midia_url?: string | null;
   evento_id?: string | null;
+  /** Identifica a programação quando o item veio de um envio automático. */
+  config_id?: string | null;
   iniciado_por?: string | null;
   max_tentativas?: number;
   /** ISO timestamp: quando a mensagem deve ser processada (envio escalonado). */
@@ -34,6 +36,7 @@ export function dedupeHash(item: FilaItem): string {
     item.tipo,
     tel,
     item.evento_id || "",
+    item.config_id || "",
     item.midia_url || "",
     item.conteudo || "",
   ].join("|");
@@ -80,6 +83,7 @@ export async function enfileirarComDedupe(
       conteudo: item.conteudo,
       midia_url: item.midia_url ?? null,
       evento_id: item.evento_id ?? null,
+      config_id: item.config_id ?? null,
       iniciado_por: item.iniciado_por ?? null,
       dedupe_hash: hash,
       max_tentativas: item.max_tentativas ?? 3,

@@ -18,3 +18,10 @@
 - [ ] Confirmar o início do envio autorizado dos 49 avisos.
 - [x] Permitir digitação e seleção por calendário nos campos de data.
 - [x] Testar as regras e as telas sem disparar mensagens reais.
+
+# Mensagens programadas por evento
+- [x] Diagnosticar por que os envios único e recorrente de hoje não entraram na fila.
+- [x] Corrigir os próximos agendamentos sem disparar mensagens reais nos testes.
+- [x] Mostrar e permitir editar as mensagens programadas dentro do envio de WhatsApp do evento.
+- [x] Testar as regras, o computador e o celular sem salvar ou enviar.
+- [ ] Decidir se a mensagem das 14h35 será enviada; ela permanece pausada até a resposta do usuário.
