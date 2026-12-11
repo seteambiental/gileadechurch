@@ -1,7 +1,5 @@
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { format } from "date-fns";
-import { ptBR } from "date-fns/locale";
 import {
   CalendarClock,
   ChevronDown,
@@ -33,6 +31,7 @@ import { isoDateToManual } from "@/lib/manual-date";
 import {
   dateTimeLocalIgrejaParaIso,
   isoParaDateTimeLocalIgreja,
+  resumoDataHoraIgreja,
 } from "@/lib/datetime-igreja";
 import WhatsappAnexoUpload, {
   detectWhatsappAnexoType,
@@ -81,6 +80,7 @@ type Props = {
   mensagemAtual: string;
   anexoAtual: WhatsappAnexo | null;
   tipoMensagemAtual: string;
+  permitirNovaProgramacao: boolean;
 };
 
 function tipoLabel(tipo?: string | null) {
@@ -95,8 +95,7 @@ function resumoProgramacao(c: any) {
   if (!c.ativo || !c.enviar_recorrente) return "Envio desativado";
   if (c.modo_envio === "unico") {
     if (!c.data_envio_unico) return "Envio único — data não definida";
-    const data = new Date(c.data_envio_unico);
-    return `Envio único — ${format(data, "dd/MM/yyyy 'às' HH:mm", { locale: ptBR })}`;
+    return `Envio único — ${resumoDataHoraIgreja(c.data_envio_unico) || "data inválida"}`;
   }
   const hora = String(c.recorrencia_hora || "08:00").slice(0, 5);
   const dias = (c.recorrencia_dias_semana || []).map((d: number) => DIAS[d]).join(", ");
@@ -142,6 +141,7 @@ export default function MensagensProgramadasEvento({
   mensagemAtual,
   anexoAtual,
   tipoMensagemAtual,
+  permitirNovaProgramacao,
 }: Props) {
   const queryClient = useQueryClient();
   const [aberto, setAberto] = useState(false);
@@ -170,6 +170,7 @@ export default function MensagensProgramadasEvento({
   const salvarMutation = useMutation({
     mutationFn: async () => {
       if (!form) return;
+      if (!form.id && !permitirNovaProgramacao) throw new Error("Selecione todos os participantes do próprio evento e remova os filtros para programar.");
       if (!form.mensagem.trim()) throw new Error("Digite a mensagem");
       const conflito = configuracoes.find(
         (c) => c.evento_tipo === form.eventoTipo &&
@@ -240,6 +241,7 @@ export default function MensagensProgramadasEvento({
   });
 
   const iniciarNovo = () => {
+    if (!permitirNovaProgramacao) return;
     if (!mensagemAtual.trim()) {
       toast.error("Digite a mensagem antes de programar");
       return;
@@ -267,8 +269,9 @@ export default function MensagensProgramadasEvento({
   return (
     <div className="rounded-lg border bg-muted/20">
       <div className="flex items-center justify-between gap-2 p-3">
-        <button
+        <Button
           type="button"
+          variant="ghost"
           className="flex min-w-0 flex-1 items-center gap-2 text-left"
           onClick={() => setAberto((value) => !value)}
           aria-expanded={aberto}
@@ -282,12 +285,18 @@ export default function MensagensProgramadasEvento({
           </span>
           {configuracoes.length > 0 && <Badge variant="secondary">{configuracoes.length}</Badge>}
           {aberto ? <ChevronUp className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />}
-        </button>
-        <Button type="button" variant="outline" size="sm" onClick={iniciarNovo}>
+        </Button>
+        <Button type="button" variant="outline" size="sm" onClick={iniciarNovo} disabled={!permitirNovaProgramacao}>
           <Plus className="mr-1 h-4 w-4" />
           Programar
         </Button>
       </div>
+
+      <p className="px-3 pb-3 text-xs text-muted-foreground">
+        {permitirNovaProgramacao
+          ? "Programação para todos os participantes não cancelados deste evento."
+          : "Para programar, selecione todos os participantes deste evento e remova os filtros."}
+      </p>
 
       {aberto && (
         <div className="space-y-3 border-t p-3">
@@ -310,7 +319,7 @@ export default function MensagensProgramadasEvento({
                   </div>
                   <p className="text-xs text-muted-foreground">{resumoProgramacao(c)}</p>
                   <p className="text-[11px] text-muted-foreground">
-                    Para: {c.tipo_mensagem === "contato_emergencia" || !c.tipo_mensagem
+                    Para todos os participantes não cancelados deste evento: {c.tipo_mensagem === "contato_emergencia" || !c.tipo_mensagem
                       ? "contatos de emergência"
                       : "telefone principal dos participantes"}
                   </p>

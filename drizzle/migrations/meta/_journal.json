@@ -92,6 +92,13 @@
       "when": 1797018483898,
       "tag": "0012_vincular_agendamentos_aos_envios",
       "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "7",
+      "when": 1797019028432,
+      "tag": "0013_preservar_origem_historico_programado",
+      "breakpoints": true
     }
   ]
 }

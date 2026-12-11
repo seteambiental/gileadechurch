@@ -7,3 +7,6 @@
 - Look up CNPJ data through the consultar-cnpj function (BrasilAPI, then CNPJá fallback); browsers can fail calling BrasilAPI directly.
 - Event confirmation payment labels use the shared payment helper and persisted event settings; free events and absent payment methods must not produce a payment line.
 - Deleting an Agenda event deactivates its same-ID Impacto copy through a database trigger; active unified lists filter Impacto by ativo and deletion invalidates their caches to prevent orphan events without deleting history.
+- Event schedules currently target all non-cancelled registrations of the base event; disable new scheduling for selected, filtered or alternate-origin recipients so those controls cannot silently broaden a send.
+- Preserve an immutable original schedule ID in send logs through a trigger; only logs without that identity qualify as legacy emergency history after a schedule is deleted.
+- Format scheduled timestamps through datetime-igreja in both editors and summaries so device time zones never change the displayed church time.

@@ -1,5 +1,13 @@
 const FUSO_IGREJA = "America/Sao_Paulo";
 
+export function resumoDataHoraIgreja(valor?: string | null): string | null {
+  const local = isoParaDateTimeLocalIgreja(valor);
+  if (!local) return null;
+  const [data, hora] = local.split("T");
+  const [ano, mes, dia] = data.split("-");
+  return `${dia}/${mes}/${ano} às ${hora}`;
+}
+
 /** Converte o instante salvo para o campo de data/hora no horário da igreja. */
 export function isoParaDateTimeLocalIgreja(valor?: string | null): string | null {
   if (!valor) return null;

@@ -19,6 +19,7 @@ import { formatPhone } from "@/lib/masks";
 import { Checkbox } from "@/components/ui/checkbox";
 import WhatsappAnexoUpload, { type WhatsappAnexo } from "@/components/whatsapp/WhatsappAnexoUpload";
 import MensagensProgramadasEvento from "@/components/whatsapp/MensagensProgramadasEvento";
+import { podeProgramarTodosDoEvento } from "@/lib/programacao-destinatarios";
 import {
   Select,
   SelectContent,
@@ -695,6 +696,15 @@ export default function EnvioEmergenciaDialog({
               eventoTipo={eventoTipo}
               mensagemAtual={mensagem}
               anexoAtual={anexo}
+              permitirNovaProgramacao={podeProgramarTodosDoEvento({
+                destino,
+                eventoId,
+                eventoTipo,
+                origemId: inscritosEventoId,
+                origemTipo: inscritosEventoTipo,
+                tipos: tiposFiltro,
+                statusEspirituais: statusEspiritualFiltro,
+              })}
               tipoMensagemAtual={
                 (templateSel ? templateSel.split(":").pop() : "") ||
                 (contatoTipo === "emergencia" ? "contato_emergencia" : "aviso_importante")

@@ -2726,6 +2726,7 @@ export type Database = {
       emergencia_envios_log: {
         Row: {
           config_id: string | null
+          config_original_id: string | null
           enviado_em: string
           enviado_por: string | null
           erro: string | null
@@ -2743,6 +2744,7 @@ export type Database = {
         ComputedFields: never
         Insert: {
           config_id?: string | null
+          config_original_id?: string | null
           enviado_em?: string
           enviado_por?: string | null
           erro?: string | null
@@ -2759,6 +2761,7 @@ export type Database = {
         }
         Update: {
           config_id?: string | null
+          config_original_id?: string | null
           enviado_em?: string
           enviado_por?: string | null
           erro?: string | null

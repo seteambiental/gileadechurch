@@ -15,7 +15,7 @@
 - [x] Incluir Anfitriões nos grupos de envio em massa dos cadastros.
 - [x] Corrigir dia, horário e fila das mensagens recorrentes.
 - [x] Confirmar o aviso do Impacto e reprogramá-lo para domingo às 10h até 06/12.
-- [ ] Confirmar o início do envio autorizado dos 49 avisos.
+- [x] Confirmar o início do envio autorizado dos 49 avisos de 29/11: 46 aceitos pelo provedor e 3 descartados na fila.
 - [x] Permitir digitação e seleção por calendário nos campos de data.
 - [x] Testar as regras e as telas sem disparar mensagens reais.
 
@@ -24,4 +24,5 @@
 - [x] Corrigir os próximos agendamentos sem disparar mensagens reais nos testes.
 - [x] Mostrar e permitir editar as mensagens programadas dentro do envio de WhatsApp do evento.
 - [x] Testar as regras, o computador e o celular sem salvar ou enviar.
-- [ ] Decidir se a mensagem das 14h35 será enviada; ela permanece pausada até a resposta do usuário.
+- [x] Manter a mensagem atrasada das 14h35 pausada, conforme a escolha de corrigir somente os próximos envios.
+- [x] Concluir os ajustes da revisão: seleção de destinatários, histórico após exclusão e horário de Brasília no resumo (22 testes, teste de histórico revertido e conferência autenticada no computador e celular).
