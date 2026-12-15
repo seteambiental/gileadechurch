@@ -1,6 +1,6 @@
 # Acesso e Ação Social
 - [ ] Restabelecer a abertura do sistema; bloqueado por créditos do Cloud esgotados e banco pausado.
-- [ ] Preencher no Social todos os dados correspondentes já cadastrados ao escolher o responsável, incluindo Casa Refúgio e líder.
+- [x] Preencher no Social todos os dados correspondentes já cadastrados ao escolher o responsável, incluindo Casa Refúgio e líder, e mostrar um resumo das demais informações.
 - [ ] Testar o preenchimento sem alterar cadastros reais; depende da reativação do banco.
 
 # Ajustes de mensagens e CR Express

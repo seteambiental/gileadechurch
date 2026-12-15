@@ -12,8 +12,13 @@ import { Switch } from "@/components/ui/switch";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Badge } from "@/components/ui/badge";
 import { toast } from "sonner";
-import { formatPhone, formatCep } from "@/lib/masks";
+import { formatPhone, formatCep, formatDateBR } from "@/lib/masks";
 import { formatNameField, toTitleCase, includesNormalized } from "@/lib/text-utils";
+import {
+  dadosFamiliaDoMembro,
+  resumoCadastroMembro,
+  type MembroParaFamilia,
+} from "@/lib/acao-social-membro";
 import { ClearableSelect } from "@/components/ui/clearable-select";
 import { Plus, Trash2, Search, UserPlus, Users } from "lucide-react";
 
@@ -90,6 +95,8 @@ export function FamiliaFormDialog({ open, onOpenChange, familia }: FamiliaFormDi
   const [selectedParentesco, setSelectedParentesco] = useState("");
   const [responsavelSearch, setResponsavelSearch] = useState("");
   const [responsavelPicked, setResponsavelPicked] = useState(false);
+  const [responsavelSelecionado, setResponsavelSelecionado] =
+    useState<MembroParaFamilia | null>(null);
 
   // Free-text fields for external members
   const [externoNome, setExternoNome] = useState("");
@@ -125,7 +132,18 @@ export function FamiliaFormDialog({ open, onOpenChange, familia }: FamiliaFormDi
     queryFn: async () => {
       const { data, error } = await supabase
         .from("members")
-        .select("id, full_name, whatsapp, email, cep, address, number, complement, neighborhood, city, state")
+        .select(`
+          id, full_name, whatsapp, email, cep, address, number, complement,
+          neighborhood, city, state, casa_refugio_id, birth_date, genero,
+          estado_civil, member_since, ministerios_interesse,
+          casa_refugio:casas_refugio(id, name, lider_id, lider_esposa_id),
+          member_functions(
+            function_type,
+            ministries(name),
+            casas_refugio(name),
+            condominios(name)
+          )
+        `)
         .or("excluido.is.null,excluido.eq.false")
         .ilike("full_name", `%${responsavelSearch}%`)
         .order("full_name")
@@ -136,18 +154,12 @@ export function FamiliaFormDialog({ open, onOpenChange, familia }: FamiliaFormDi
     enabled: responsavelSearch.length >= 2 && !responsavelPicked,
   });
 
-  const selecionarResponsavel = (m: any) => {
-    form.setValue("nome_familia", m.full_name);
-    form.setValue("responsavel_member_id", m.id);
-    if (m.whatsapp) form.setValue("whatsapp", m.whatsapp);
-    if (m.email) form.setValue("email", m.email);
-    if (m.cep) form.setValue("cep", m.cep);
-    if (m.address) form.setValue("endereco", m.address);
-    if (m.number) form.setValue("numero", m.number);
-    if (m.complement) form.setValue("complemento", m.complement);
-    if (m.neighborhood) form.setValue("bairro", m.neighborhood);
-    if (m.city) form.setValue("cidade", m.city);
-    if (m.state) form.setValue("estado", m.state);
+  const selecionarResponsavel = (m: MembroParaFamilia) => {
+    const dados = dadosFamiliaDoMembro(m);
+    Object.entries(dados).forEach(([campo, valor]) => {
+      form.setValue(campo as any, valor);
+    });
+    setResponsavelSelecionado(m);
     setResponsavelPicked(true);
     setResponsavelSearch("");
   };
@@ -243,9 +255,11 @@ export function FamiliaFormDialog({ open, onOpenChange, familia }: FamiliaFormDi
         ativo: familia.ativo ?? true,
       });
       setResponsavelPicked(!!familia.responsavel_member_id);
+      setResponsavelSelecionado(null);
       setResponsavelSearch("");
     } else {
       setResponsavelPicked(false);
+      setResponsavelSelecionado(null);
       setResponsavelSearch("");
 
       form.reset({
@@ -423,6 +437,7 @@ export function FamiliaFormDialog({ open, onOpenChange, familia }: FamiliaFormDi
                           field.onChange(e.target.value);
                           setResponsavelSearch(e.target.value);
                           setResponsavelPicked(false);
+                          setResponsavelSelecionado(null);
                           form.setValue("responsavel_member_id", "");
                         }}
                       />
@@ -442,7 +457,11 @@ export function FamiliaFormDialog({ open, onOpenChange, familia }: FamiliaFormDi
                             onClick={() => selecionarResponsavel(m)}
                           >
                             <span className="font-medium">{m.full_name}</span>
-                            {m.city && <span className="text-muted-foreground"> — {m.city}</span>}
+                            {m.casa_refugio?.name ? (
+                              <span className="text-muted-foreground"> — {m.casa_refugio.name}</span>
+                            ) : (
+                              m.city && <span className="text-muted-foreground"> — {m.city}</span>
+                            )}
                           </div>
                         ))
                       )}
@@ -452,6 +471,19 @@ export function FamiliaFormDialog({ open, onOpenChange, familia }: FamiliaFormDi
                     <p className="text-xs text-muted-foreground">
                       Dados preenchidos a partir do cadastro da igreja. Você pode editá-los.
                     </p>
+                  )}
+                  {responsavelSelecionado && (
+                    <div className="mt-2 rounded-md border bg-muted/30 p-3">
+                      <p className="mb-2 text-xs font-medium">Informações encontradas no cadastro</p>
+                      <dl className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                        {resumoCadastroMembro(responsavelSelecionado, formatDateBR).map((item) => (
+                          <div key={item.rotulo}>
+                            <dt className="text-xs text-muted-foreground">{item.rotulo}</dt>
+                            <dd className="text-sm">{item.valor}</dd>
+                          </div>
+                        ))}
+                      </dl>
+                    </div>
                   )}
                   <FormMessage />
                 </FormItem>
