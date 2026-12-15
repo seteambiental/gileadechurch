@@ -1,3 +1,8 @@
+# Acesso e Ação Social
+- [ ] Restabelecer a abertura do sistema; bloqueado por créditos do Cloud esgotados e banco pausado.
+- [ ] Preencher no Social todos os dados correspondentes já cadastrados ao escolher o responsável, incluindo Casa Refúgio e líder.
+- [ ] Testar o preenchimento sem alterar cadastros reais; depende da reativação do banco.
+
 # Ajustes de mensagens e CR Express
 - [x] Retirar a confraternização excluída das listas ativas e sincronizar futuras exclusões sem apagar histórico.
 - [x] Limitar mensagens recorrentes por uma data final opcional.
