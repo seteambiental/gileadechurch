@@ -10,3 +10,4 @@
 - Event schedules currently target all non-cancelled registrations of the base event; disable new scheduling for selected, filtered or alternate-origin recipients so those controls cannot silently broaden a send.
 - Preserve an immutable original schedule ID in send logs through a trigger; only logs without that identity qualify as legacy emergency history after a schedule is deleted.
 - Format scheduled timestamps through datetime-igreja in both editors and summaries so device time zones never change the displayed church time.
+- When embedding a member's own Casa Refúgio, use casas_refugio!members_casa_refugio_id_fkey because several other member foreign keys make the unqualified relationship ambiguous.

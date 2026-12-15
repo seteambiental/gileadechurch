@@ -1,7 +1,8 @@
 # Acesso e Ação Social
-- [ ] Restabelecer a abertura do sistema; bloqueado por créditos do Cloud esgotados e banco pausado.
+- [x] Confirmar a recarga de 50 créditos e a reativação do banco em 15/12.
 - [x] Preencher no Social todos os dados correspondentes já cadastrados ao escolher o responsável, incluindo Casa Refúgio e líder, e mostrar um resumo das demais informações.
-- [ ] Testar o preenchimento sem alterar cadastros reais; depende da reativação do banco.
+- [x] Corrigir a busca do responsável usando a ligação explícita entre membro e Casa Refúgio.
+- [x] Testar a busca e o preenchimento com o acesso do usuário, sem salvar ou alterar cadastros reais; conferir as demais buscas e relatórios do Social.
 
 # Ajustes de mensagens e CR Express
 - [x] Retirar a confraternização excluída das listas ativas e sincronizar futuras exclusões sem apagar histórico.

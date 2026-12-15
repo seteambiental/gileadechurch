@@ -136,7 +136,7 @@ export function FamiliaFormDialog({ open, onOpenChange, familia }: FamiliaFormDi
           id, full_name, whatsapp, email, cep, address, number, complement,
           neighborhood, city, state, casa_refugio_id, birth_date, genero,
           estado_civil, member_since, ministerios_interesse,
-          casa_refugio:casas_refugio(id, name, lider_id, lider_esposa_id),
+          casa_refugio:casas_refugio!members_casa_refugio_id_fkey(id, name, lider_id, lider_esposa_id),
           member_functions(
             function_type,
             ministries(name),
