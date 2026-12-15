@@ -20,6 +20,7 @@ import {
   type MembroParaFamilia,
 } from "@/lib/acao-social-membro";
 import { ClearableSelect } from "@/components/ui/clearable-select";
+import { FamiliaMembrosCadastroDialog } from "./FamiliaMembrosCadastroDialog";
 import { Plus, Trash2, Search, UserPlus, Users } from "lucide-react";
 
 interface FamiliaFormDialogProps {
@@ -97,6 +98,7 @@ export function FamiliaFormDialog({ open, onOpenChange, familia }: FamiliaFormDi
   const [responsavelPicked, setResponsavelPicked] = useState(false);
   const [responsavelSelecionado, setResponsavelSelecionado] =
     useState<MembroParaFamilia | null>(null);
+  const [cadastroMembrosOpen, setCadastroMembrosOpen] = useState(false);
 
   // Free-text fields for external members
   const [externoNome, setExternoNome] = useState("");
@@ -126,6 +128,8 @@ export function FamiliaFormDialog({ open, onOpenChange, familia }: FamiliaFormDi
       ativo: true,
     },
   });
+
+  const responsavelMemberId = form.watch("responsavel_member_id");
 
   const { data: responsavelResults = [] } = useQuery({
     queryKey: ["acao_social_responsavel_search", responsavelSearch],
@@ -222,6 +226,7 @@ export function FamiliaFormDialog({ open, onOpenChange, familia }: FamiliaFormDi
                 id: m.id,
                 nome: m.nome,
                 parentesco: m.parentesco || "",
+                member_id: m.member_id || null,
                 data_nascimento: m.data_nascimento || "",
                 genero: m.genero || "",
               }))
@@ -285,7 +290,7 @@ export function FamiliaFormDialog({ open, onOpenChange, familia }: FamiliaFormDi
       });
       setMembrosInline([]);
     }
-  }, [familia, form]);
+  }, [familia, form, open]);
 
   const addMemberFromChurch = (member: any) => {
     if (!selectedParentesco) {
@@ -386,6 +391,7 @@ export function FamiliaFormDialog({ open, onOpenChange, familia }: FamiliaFormDi
           familia_id: familiaId,
           nome: formatNameField(m.nome),
           parentesco: m.parentesco || null,
+          member_id: m.member_id || null,
           data_nascimento: m.data_nascimento || null,
           genero: m.genero || null,
         }));
@@ -411,6 +417,7 @@ export function FamiliaFormDialog({ open, onOpenChange, familia }: FamiliaFormDi
   };
 
   return (
+    <>
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
         <DialogHeader>
@@ -919,10 +926,24 @@ export function FamiliaFormDialog({ open, onOpenChange, familia }: FamiliaFormDi
               </Tabs>
             </div>
 
-            <div className="flex justify-end gap-2 pt-4">
+            <div className="flex flex-col gap-2 pt-4 sm:flex-row sm:justify-end">
               <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
                 Cancelar
               </Button>
+              {!isEditing && !responsavelMemberId && (
+                <Button
+                  type="button"
+                  variant="secondary"
+                  disabled={mutation.isPending}
+                  onClick={async () => {
+                    const valido = await form.trigger("nome_familia");
+                    if (valido) setCadastroMembrosOpen(true);
+                  }}
+                >
+                  <UserPlus className="w-4 h-4 mr-2" />
+                  Salvar e criar membros
+                </Button>
+              )}
               <Button type="submit" disabled={mutation.isPending}>
                 {mutation.isPending ? "Salvando..." : "Salvar"}
               </Button>
@@ -931,5 +952,18 @@ export function FamiliaFormDialog({ open, onOpenChange, familia }: FamiliaFormDi
         </Form>
       </DialogContent>
     </Dialog>
+    {cadastroMembrosOpen && (
+      <FamiliaMembrosCadastroDialog
+        open={cadastroMembrosOpen}
+        onOpenChange={setCadastroMembrosOpen}
+        familia={form.getValues()}
+        integrantes={membrosInline}
+        onSaved={() => {
+          setCadastroMembrosOpen(false);
+          onOpenChange(false);
+        }}
+      />
+    )}
+    </>
   );
 }

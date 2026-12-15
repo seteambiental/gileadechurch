@@ -1,4 +1,7 @@
 # Acesso e Ação Social
+- [x] Em Nova Família sem vínculo com o cadastro geral, oferecer Salvar e criar membros, pedindo os dados obrigatórios que faltam do responsável e dos demais integrantes.
+- [x] Salvar a família e criar apenas as fichas das pessoas externas, mantendo os integrantes já cadastrados vinculados, sem duplicar membros.
+- [x] Testar as validações, os vínculos em uma transação revertida e conferir o fluxo no computador e no celular sem alterar cadastros reais.
 - [x] Confirmar a recarga de 50 créditos e a reativação do banco em 15/12.
 - [x] Preencher no Social todos os dados correspondentes já cadastrados ao escolher o responsável, incluindo Casa Refúgio e líder, e mostrar um resumo das demais informações.
 - [x] Corrigir a busca do responsável usando a ligação explícita entre membro e Casa Refúgio.

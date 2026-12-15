@@ -11,3 +11,4 @@
 - Preserve an immutable original schedule ID in send logs through a trigger; only logs without that identity qualify as legacy emergency history after a schedule is deleted.
 - Format scheduled timestamps through datetime-igreja in both editors and summaries so device time zones never change the displayed church time.
 - When embedding a member's own Casa Refúgio, use casas_refugio!members_casa_refugio_id_fkey because several other member foreign keys make the unqualified relationship ambiguous.
+- Create an Ação Social family and its new general member records only through cadastrar_familia_acao_social_com_membros; keep its permission check, transaction-level serialization and member_id links so concurrent submissions cannot duplicate people, existing members stay linked and new children receive their responsible link.

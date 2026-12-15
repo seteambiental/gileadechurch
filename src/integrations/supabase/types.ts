@@ -237,6 +237,7 @@ export type Database = {
           genero: string | null
           id: string
           local_trabalho: string | null
+          member_id: string | null
           nome: string
           observacoes: string | null
           parentesco: string | null
@@ -254,6 +255,7 @@ export type Database = {
           genero?: string | null
           id?: string
           local_trabalho?: string | null
+          member_id?: string | null
           nome: string
           observacoes?: string | null
           parentesco?: string | null
@@ -270,6 +272,7 @@ export type Database = {
           genero?: string | null
           id?: string
           local_trabalho?: string | null
+          member_id?: string | null
           nome?: string
           observacoes?: string | null
           parentesco?: string | null
@@ -284,6 +287,20 @@ export type Database = {
             columns: ["familia_id"]
             isOneToOne: false
             referencedRelation: "acao_social_familias"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "acao_social_familia_membros_member_id_fkey"
+            columns: ["member_id"]
+            isOneToOne: false
+            referencedRelation: "members"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "acao_social_familia_membros_member_id_fkey"
+            columns: ["member_id"]
+            isOneToOne: false
+            referencedRelation: "members_safe"
             referencedColumns: ["id"]
           },
         ]
@@ -7823,6 +7840,10 @@ export type Database = {
           origem: string
           status: string
         }[]
+      }
+      cadastrar_familia_acao_social_com_membros: {
+        Args: { payload: Json }
+        Returns: Json
       }
       can_access_kids_data: {
         Args: Record<PropertyKey, never>
