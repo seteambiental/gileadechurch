@@ -147,10 +147,10 @@ const ApresentacaoCertificadoDialog = ({ open, onOpenChange, inscricao }: Props)
                 color: "#1f2937",
               }}
             >
-              {/* Nome da criança em fonte manuscrita */}
+              {/* Nome da criança em Algerian */}
               <div
                 style={{
-                  fontFamily: "'BillionDreams', cursive",
+                  fontFamily: "'Algerian', 'Times New Roman', serif",
                   fontWeight: 700,
                   fontSize: 84,
                   color: "#000000",
