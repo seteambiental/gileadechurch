@@ -23,6 +23,8 @@ import {
 } from "@/components/ui/dropdown-menu";
 import MemberFormDialog from "./MemberFormDialog";
 import WhatsappSegmentadoDialog from "./WhatsappSegmentadoDialog";
+import WhatsappSelecionarMembrosDialog from "./WhatsappSelecionarMembrosDialog";
+import { destinatariosSelecionados, type MembroDestinatario } from "@/lib/whatsapp-membros-selecionados";
 import WhatsappMensagemPreview from "./WhatsappMensagemPreview";
 import WhatsappAnexoUpload, { type WhatsappAnexo } from "@/components/whatsapp/WhatsappAnexoUpload";
 import {
@@ -139,6 +141,8 @@ const MembrosTab = () => {
   const [showWhatsappChoice, setShowWhatsappChoice] = useState(false);
   const [whatsappBulkMode, setWhatsappBulkMode] = useState(false);
   const [showSegmentado, setShowSegmentado] = useState(false);
+  const [showSelecionarMembros, setShowSelecionarMembros] = useState(false);
+  const [membrosMarcados, setMembrosMarcados] = useState<MembroDestinatario[] | null>(null);
   const [bulkSending, setBulkSending] = useState(false);
   const [bulkProgress, setBulkProgress] = useState({ sent: 0, total: 0, current: "" });
   const { toast } = useToast();
@@ -304,7 +308,7 @@ const MembrosTab = () => {
   });
 
   const sendBulkWhatsapp = async (mensagem: string, anexo?: WhatsappAnexo | null) => {
-    const membersWithWhatsapp = filteredMembers.filter(m => m.whatsapp);
+    const membersWithWhatsapp = destinatariosEnvio;
     if (membersWithWhatsapp.length === 0) {
       toast({ variant: "destructive", title: "Nenhum membro com WhatsApp na lista filtrada" });
       return;
@@ -323,14 +327,15 @@ const MembrosTab = () => {
         });
         if (error || !data?.success) { erros++; } else { enviados++; }
       } catch { erros++; }
-      // Intervalo de 30 segundos entre mensagens para evitar SPAM
+      // Intervalo aleatório para evitar SPAM
       if (i < membersWithWhatsapp.length - 1) {
-        await new Promise(resolve => setTimeout(resolve, 30000));
+        await new Promise(resolve => setTimeout(resolve, Math.floor(Math.random() * 15000) + 15000));
       }
     }
     setBulkSending(false);
     setBulkProgress({ sent: 0, total: 0, current: "" });
     setWhatsappBulkMode(false);
+    setMembrosMarcados(null);
     setWhatsappMessage("");
     setWhatsappAnexo(null);
     toast({
@@ -357,6 +362,10 @@ const MembrosTab = () => {
 
     return matchesSearch && matchesFunction && matchesMinistry && matchesCasaRefugio;
   });
+
+  const destinatariosEnvio = membrosMarcados !== null
+    ? destinatariosSelecionados(membrosMarcados)
+    : filteredMembers.filter(m => m.whatsapp);
 
   // Pagination logic
   const totalPages = Math.ceil(filteredMembers.length / ITEMS_PER_PAGE);
@@ -873,7 +882,7 @@ const MembrosTab = () => {
               Enviar WhatsApp
             </AlertDialogTitle>
             <AlertDialogDescription>
-              Deseja enviar a mensagem para todos os membros filtrados ({filteredMembers.filter(m => m.whatsapp).length} com WhatsApp) ou selecionar um membro específico?
+              Escolha todos os membros filtrados ({filteredMembers.filter(m => m.whatsapp).length} com WhatsApp), um membro, membros selecionados ou um grupo.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <div className="flex flex-col gap-3 py-2">
@@ -882,6 +891,7 @@ const MembrosTab = () => {
               className="justify-start h-auto py-3 px-4"
               onClick={() => {
                 setShowWhatsappChoice(false);
+                setMembrosMarcados(null);
                 setWhatsappBulkMode(true);
                 setWhatsappMessage("Olá {nome}! 👋\n\nPaz do Senhor! ");
               }}
@@ -890,7 +900,7 @@ const MembrosTab = () => {
               <div className="text-left">
                 <p className="font-medium">Enviar para todos</p>
                 <p className="text-xs text-muted-foreground">
-                  {filteredMembers.filter(m => m.whatsapp).length} membros com WhatsApp (intervalo de 30s entre envios)
+                  {filteredMembers.filter(m => m.whatsapp).length} membros com WhatsApp (intervalo de 15 a 30s entre envios)
                 </p>
               </div>
             </Button>
@@ -906,6 +916,16 @@ const MembrosTab = () => {
               <div className="text-left">
                 <p className="font-medium">Enviar para um membro</p>
                 <p className="text-xs text-muted-foreground">Selecione o membro na tabela pelo ícone do WhatsApp</p>
+              </div>
+            </Button>
+            <Button variant="outline" className="justify-start h-auto py-3 px-4" onClick={() => {
+              setShowWhatsappChoice(false);
+              setShowSelecionarMembros(true);
+            }}>
+              <Users className="w-5 h-5 mr-3 text-green-600" />
+              <div className="text-left">
+                <p className="font-medium">Selecionar membros</p>
+                <p className="text-xs text-muted-foreground">Busque e marque um ou mais membros da lista</p>
               </div>
             </Button>
             <Button
@@ -932,11 +952,20 @@ const MembrosTab = () => {
       </AlertDialog>
 
       <WhatsappSegmentadoDialog open={showSegmentado} onOpenChange={setShowSegmentado} />
+      {showSelecionarMembros && <WhatsappSelecionarMembrosDialog open onOpenChange={setShowSelecionarMembros}
+        onConfirm={selecionados => {
+          setMembrosMarcados(selecionados);
+          setShowSelecionarMembros(false);
+          setWhatsappMessage("Olá {nome}! 👋\n\nPaz do Senhor! ");
+          setWhatsappAnexo(null);
+          setWhatsappBulkMode(true);
+        }} />}
 
       {/* WhatsApp Bulk Message Dialog */}
       <AlertDialog open={whatsappBulkMode} onOpenChange={(open) => {
         if (!open && !bulkSending) {
           setWhatsappBulkMode(false);
+          setMembrosMarcados(null);
           setWhatsappMessage("");
           setWhatsappAnexo(null);
         }
@@ -945,10 +974,10 @@ const MembrosTab = () => {
           <AlertDialogHeader>
             <AlertDialogTitle className="flex items-center gap-2">
               <Users className="w-5 h-5 text-green-600" />
-              Enviar para {filteredMembers.filter(m => m.whatsapp).length} membros
+              Enviar para {destinatariosEnvio.length} membros{membrosMarcados !== null ? " selecionados" : ""}
             </AlertDialogTitle>
             <AlertDialogDescription>
-              Use {"{nome}"} para personalizar com o primeiro nome de cada membro. O envio será espaçado (30s entre cada mensagem).
+              Use {"{nome}"} para personalizar com o primeiro nome de cada membro. O envio será espaçado (15 a 30s entre cada mensagem).
             </AlertDialogDescription>
           </AlertDialogHeader>
           {bulkSending ? (
@@ -958,7 +987,7 @@ const MembrosTab = () => {
                 Enviando {bulkProgress.sent}/{bulkProgress.total} — {bulkProgress.current}
               </p>
               <p className="text-xs text-muted-foreground text-center">
-                Intervalo de 30s entre mensagens. Não feche esta janela.
+                Intervalo de 15 a 30s entre mensagens. Não feche esta janela.
               </p>
             </div>
           ) : (
@@ -971,7 +1000,7 @@ const MembrosTab = () => {
               />
               <WhatsappMensagemPreview
                 mensagem={whatsappMessage}
-                membros={filteredMembers.filter((m) => m.whatsapp).map((m) => ({
+                membros={destinatariosEnvio.map((m) => ({
                   full_name: m.full_name,
                   whatsapp: m.whatsapp,
                 }))}
@@ -984,11 +1013,11 @@ const MembrosTab = () => {
             {!bulkSending && (
               <AlertDialogAction
                 className="bg-green-600 text-white hover:bg-green-700"
-                disabled={!whatsappMessage.trim()}
+                disabled={!whatsappMessage.trim() || !destinatariosEnvio.length}
                 onClick={() => sendBulkWhatsapp(whatsappMessage, whatsappAnexo)}
               >
                 <MessageCircle className="w-4 h-4 mr-2" />
-                Enviar para todos
+                {membrosMarcados !== null ? "Enviar para selecionados" : "Enviar para todos"}
               </AlertDialogAction>
             )}
           </AlertDialogFooter>
