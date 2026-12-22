@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { todayDateStr } from "@/lib/date-utils";
+import { parseLocalDate, todayDateStr } from "@/lib/date-utils";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
@@ -87,7 +87,14 @@ const REFERENCIAS_PODER_COMPRA: { item: string; valor_mzn: number; emoji: string
   { categoria: "MATERIAIS DE CONSTRUÇÃO", item: "Bíblia em português", valor_mzn: 500, emoji: "📖", unidade: "exemplares" },
 ];
 
-export function MissoesFechamentoTab() {
+interface Props {
+  dataInicio: string;
+  dataFim: string;
+  onDataInicioChange: (valor: string) => void;
+  onDataFimChange: (valor: string) => void;
+}
+
+export function MissoesFechamentoTab({ dataInicio, dataFim, onDataInicioChange, onDataFimChange }: Props) {
   const queryClient = useQueryClient();
   const [mesAtual] = useState(() => format(startOfMonth(new Date()), "yyyy-MM-dd"));
   const [cotacaoInput, setCotacaoInput] = useState(String(DEFAULT_COTACAO));
@@ -126,13 +133,27 @@ export function MissoesFechamentoTab() {
   });
 
   const { data: fechamentos } = useQuery({
-    queryKey: ["missoes-fechamentos"],
+    queryKey: ["missoes-fechamentos", dataInicio, dataFim],
     queryFn: async () => {
       const { data, error } = await supabase
         .from("missoes_mocambique_fechamentos")
         .select("*")
-        .order("mes_referencia", { ascending: false })
-        .limit(12);
+        .gte("mes_referencia", dataInicio)
+        .lte("mes_referencia", dataFim)
+        .order("mes_referencia", { ascending: false });
+      if (error) throw error;
+      return data;
+    },
+  });
+
+  const { data: fechamentoAtual } = useQuery({
+    queryKey: ["missoes-fechamento-atual", mesAtual],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("missoes_mocambique_fechamentos")
+        .select("*")
+        .eq("mes_referencia", mesAtual)
+        .maybeSingle();
       if (error) throw error;
       return data;
     },
@@ -189,6 +210,7 @@ export function MissoesFechamentoTab() {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["missoes-fechamentos"] });
+      queryClient.invalidateQueries({ queryKey: ["missoes-fechamento-atual"] });
       queryClient.invalidateQueries({ queryKey: ["missoes-contribuicoes"] });
       toast.success("Mês fechado com sucesso!");
     },
@@ -202,15 +224,40 @@ export function MissoesFechamentoTab() {
   const totalMZN = totalMensal * cotacao;
 
   const chartData = fechamentos?.map(f => ({
-    mes: format(new Date(f.mes_referencia), "MMM/yy", { locale: ptBR }),
+    mes: format(parseLocalDate(f.mes_referencia), "MMM/yy", { locale: ptBR }),
     reais: Number(f.total_arrecadado),
     meticais: Number(f.valor_convertido_mzn),
   })).reverse() || [];
 
-  const fechamentoAtual = fechamentos?.find(f => f.mes_referencia === mesAtual);
-
   return (
     <div className="space-y-6">
+      <Card>
+        <CardContent className="py-4 flex flex-col sm:flex-row gap-3">
+          <div>
+            <Label htmlFor="mm-fechamento-de" className="text-xs text-muted-foreground">De</Label>
+            <Input
+              id="mm-fechamento-de"
+              type="date"
+              value={dataInicio}
+              max={dataFim}
+              onChange={(e) => onDataInicioChange(e.target.value)}
+              className="w-44"
+            />
+          </div>
+          <div>
+            <Label htmlFor="mm-fechamento-ate" className="text-xs text-muted-foreground">Até</Label>
+            <Input
+              id="mm-fechamento-ate"
+              type="date"
+              value={dataFim}
+              min={dataInicio}
+              onChange={(e) => onDataFimChange(e.target.value)}
+              className="w-44"
+            />
+          </div>
+        </CardContent>
+      </Card>
+
       {/* Cards de resumo */}
       <div className="grid gap-4 md:grid-cols-4">
         <Card>
@@ -450,7 +497,7 @@ export function MissoesFechamentoTab() {
         <CardContent className="p-0">
           {(() => {
             const rowVals = (f: any) => ({
-              mes: format(new Date(f.mes_referencia), "MMMM/yyyy", { locale: ptBR }),
+              mes: format(parseLocalDate(f.mes_referencia), "MMMM/yyyy", { locale: ptBR }),
               contribuintes: String(f.total_contribuintes ?? ""),
               total: `R$ ${Number(f.total_arrecadado).toLocaleString("pt-BR", { minimumFractionDigits: 2 })}`,
               cotacao: Number(f.cotacao_mzn).toFixed(2),
@@ -496,7 +543,7 @@ export function MissoesFechamentoTab() {
               {filtrados.map((f: any) => (
                 <TableRow key={f.id}>
                   <TableCell className="font-medium">
-                    {format(new Date(f.mes_referencia), "MMMM/yyyy", { locale: ptBR })}
+                    {format(parseLocalDate(f.mes_referencia), "MMMM/yyyy", { locale: ptBR })}
                   </TableCell>
                   <TableCell>{f.total_contribuintes}</TableCell>
                   <TableCell>

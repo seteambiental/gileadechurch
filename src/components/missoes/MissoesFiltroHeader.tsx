@@ -16,9 +16,22 @@ interface Props {
   onMesRefChange: (v: string) => void;
   cotacao: number;
   onCotacaoChange: (v: number) => void;
+  dataInicio?: string;
+  dataFim?: string;
+  onDataInicioChange?: (v: string) => void;
+  onDataFimChange?: (v: string) => void;
 }
 
-export function MissoesFiltroHeader({ mesRef, onMesRefChange, cotacao, onCotacaoChange }: Props) {
+export function MissoesFiltroHeader({
+  mesRef,
+  onMesRefChange,
+  cotacao,
+  onCotacaoChange,
+  dataInicio,
+  dataFim,
+  onDataInicioChange,
+  onDataFimChange,
+}: Props) {
   const mesInput = mesRef.slice(0, 7); // YYYY-MM
   const [refreshing, setRefreshing] = useState(false);
 
@@ -61,18 +74,45 @@ export function MissoesFiltroHeader({ mesRef, onMesRefChange, cotacao, onCotacao
     <Card className="mb-4">
       <CardContent className="py-4 flex flex-col md:flex-row gap-4 md:items-end justify-between">
         <div className="flex flex-col sm:flex-row gap-4 flex-1">
-          <div>
-            <Label className="text-xs text-muted-foreground">Mês de Referência</Label>
-            <Input
-              type="month"
-              value={mesInput}
-              onChange={(e) => onMesRefChange(e.target.value + "-01")}
-              className="w-44"
-            />
-            <div className="text-xs text-muted-foreground mt-1">
-              {format(parseLocalDate(mesRef), "MMMM 'de' yyyy", { locale: ptBR })}
+          {dataInicio && dataFim && onDataInicioChange && onDataFimChange ? (
+            <div className="flex flex-col sm:flex-row gap-3">
+              <div>
+                <Label htmlFor="mm-despesas-de" className="text-xs text-muted-foreground">De</Label>
+                <Input
+                  id="mm-despesas-de"
+                  type="date"
+                  value={dataInicio}
+                  max={dataFim}
+                  onChange={(e) => onDataInicioChange(e.target.value)}
+                  className="w-44"
+                />
+              </div>
+              <div>
+                <Label htmlFor="mm-despesas-ate" className="text-xs text-muted-foreground">Até</Label>
+                <Input
+                  id="mm-despesas-ate"
+                  type="date"
+                  value={dataFim}
+                  min={dataInicio}
+                  onChange={(e) => onDataFimChange(e.target.value)}
+                  className="w-44"
+                />
+              </div>
             </div>
-          </div>
+          ) : (
+            <div>
+              <Label className="text-xs text-muted-foreground">Mês de Referência</Label>
+              <Input
+                type="month"
+                value={mesInput}
+                onChange={(e) => onMesRefChange(e.target.value + "-01")}
+                className="w-44"
+              />
+              <div className="text-xs text-muted-foreground mt-1">
+                {format(parseLocalDate(mesRef), "MMMM 'de' yyyy", { locale: ptBR })}
+              </div>
+            </div>
+          )}
 
           <div>
             <Label className="text-xs text-muted-foreground flex items-center gap-1">

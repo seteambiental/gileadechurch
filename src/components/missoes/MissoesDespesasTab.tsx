@@ -29,9 +29,9 @@ const CATEGORIAS = [
 ];
 const FORMAS = ["Dinheiro", "PIX", "Transferência", "Cartão", "Outro"];
 
-interface Props { mesRef: string; cotacao: number }
+interface Props { dataInicio: string; dataFim: string; cotacao: number }
 
-export function MissoesDespesasTab({ mesRef, cotacao }: Props) {
+export function MissoesDespesasTab({ dataInicio, dataFim, cotacao }: Props) {
   const qc = useQueryClient();
   const [open, setOpen] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
@@ -47,12 +47,13 @@ export function MissoesDespesasTab({ mesRef, cotacao }: Props) {
   });
 
   const { data: despesas = [], isLoading } = useQuery({
-    queryKey: ["mm-despesas", mesRef],
+    queryKey: ["mm-despesas", dataInicio, dataFim],
     queryFn: async () => {
       const { data, error } = await supabase
         .from("missoes_mocambique_despesas")
         .select("*")
-        .eq("mes_referencia", mesRef)
+        .gte("data_despesa", dataInicio)
+        .lte("data_despesa", dataFim)
         .order("data_despesa", { ascending: false });
       if (error) throw error;
       return data || [];
@@ -71,7 +72,7 @@ export function MissoesDespesasTab({ mesRef, cotacao }: Props) {
         descricao: form.descricao || null,
         valor: parseFloat(form.valor) || 0,
         data_despesa: form.data_despesa,
-        mes_referencia: mesRef,
+        mes_referencia: `${form.data_despesa.slice(0, 7)}-01`,
         forma_pagamento: form.forma_pagamento,
         observacoes: form.observacoes || null,
       };
@@ -146,7 +147,7 @@ export function MissoesDespesasTab({ mesRef, cotacao }: Props) {
     <div className="space-y-4">
       <div className="flex justify-between items-center">
         <div className="text-sm text-muted-foreground">
-          Total do mês: <span className="font-semibold text-foreground">{formatCurrency(total)}</span>
+          Total do período: <span className="font-semibold text-foreground">{formatCurrency(total)}</span>
           {cotacao > 0 && <span className="ml-2 text-xs">(MZN {(total * cotacao).toLocaleString("pt-BR", { minimumFractionDigits: 2 })})</span>}
         </div>
         <Button onClick={() => { reset(); setOpen(true); }}>
@@ -177,7 +178,7 @@ export function MissoesDespesasTab({ mesRef, cotacao }: Props) {
               {isLoading ? (
                 <TableRow><TableCell colSpan={6} className="text-center py-6">Carregando...</TableCell></TableRow>
               ) : despesasFiltradas.length === 0 ? (
-                <TableRow><TableCell colSpan={6} className="text-center py-8 text-muted-foreground">{algumFiltro ? "Nenhuma despesa para os filtros aplicados." : "Nenhuma despesa neste mês."}</TableCell></TableRow>
+                <TableRow><TableCell colSpan={6} className="text-center py-8 text-muted-foreground">{algumFiltro ? "Nenhuma despesa para os filtros aplicados." : "Nenhuma despesa neste período."}</TableCell></TableRow>
               ) : despesasFiltradas.map((d: any) => (
                 <TableRow key={d.id}>
                   <TableCell><Badge variant="outline">{d.categoria}</Badge></TableCell>
@@ -244,7 +245,7 @@ export function MissoesDespesasTab({ mesRef, cotacao }: Props) {
           </div>
           <DialogFooter>
             <Button variant="outline" onClick={() => { setOpen(false); reset(); }}>Cancelar</Button>
-            <Button onClick={() => save.mutate()} disabled={!form.categoria || !form.valor || save.isPending}>
+            <Button onClick={() => save.mutate()} disabled={!form.categoria || !form.valor || !form.data_despesa || save.isPending}>
               {save.isPending ? "Salvando..." : "Salvar"}
             </Button>
           </DialogFooter>

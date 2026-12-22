@@ -96,10 +96,10 @@ export function MissoesContribuintesTab({ mesRef, cotacao }: ContribProps = {}) 
   };
   const [filtros, setFiltros] = useState(emptyFiltros);
 
-  // Aceita mesRef (YYYY-MM-DD) e converte para YYYY-MM, ou usa o mês atual
+  // A coluna mes_referencia é uma data e sempre usa o primeiro dia do mês.
   const mesAtual = mesRef
-    ? mesRef.slice(0, 7)
-    : (() => { const n = new Date(); return `${n.getFullYear()}-${String(n.getMonth()+1).padStart(2,"0")}`; })();
+    ? `${mesRef.slice(0, 7)}-01`
+    : (() => { const n = new Date(); return `${n.getFullYear()}-${String(n.getMonth()+1).padStart(2,"0")}-01`; })();
 
   const { data: contribuintes, isLoading } = useQuery({
     queryKey: ["missoes-contribuintes"],

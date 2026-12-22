@@ -9,34 +9,21 @@ import { formatCurrency } from "@/lib/masks";
 import { format } from "date-fns";
 import { ptBR } from "date-fns/locale";
 import { parseLocalDate } from "@/lib/date-utils";
-import { FileText, FileSpreadsheet, X } from "lucide-react";
+import { ArrowDownAZ, ArrowUpAZ, FileText, FileSpreadsheet, X } from "lucide-react";
 import jsPDF from "jspdf";
 import autoTable from "jspdf-autotable";
 import { savePDF, exportGenericToExcel } from "@/lib/export";
+import { ordenarLancamentos, type OrdemNome } from "@/lib/missoes-relatorio";
 import { ColumnFilter } from "./ColumnFilter";
 
 interface Props { mesRef: string; cotacao: number }
-
-// Ordem de origem para listagem: membros, manuais, condomínios.
-const ORDEM_ORIGEM: Record<string, number> = { membro: 1, manual: 2, condominio: 3 };
-const getNomeLanc = (l: any) =>
-  (l.member?.full_name || l.condominio?.name || l.nome_manual || "").toLowerCase().trim();
-const ordenarLancamentos = (lista: any[]) =>
-  [...lista].sort((a, b) => {
-    const oa = ORDEM_ORIGEM[a.origem] ?? 99;
-    const ob = ORDEM_ORIGEM[b.origem] ?? 99;
-    if (oa !== ob) return oa - ob;
-    const na = getNomeLanc(a);
-    const nb = getNomeLanc(b);
-    if (na !== nb) return na.localeCompare(nb, "pt-BR");
-    return (b.data_lancamento || "").localeCompare(a.data_lancamento || "");
-  });
 
 export function MissoesRelatorioTab({ mesRef, cotacao }: Props) {
   const emptyLancFiltros = { data: [] as string[], origem: [] as string[], nome: [] as string[], valor: [] as string[] };
   const emptyDespFiltros = { data: [] as string[], categoria: [] as string[], descricao: [] as string[], valor: [] as string[] };
   const [lancFiltros, setLancFiltros] = useState(emptyLancFiltros);
   const [despFiltros, setDespFiltros] = useState(emptyDespFiltros);
+  const [ordemNome, setOrdemNome] = useState<OrdemNome>("asc");
   const { data: contribuintes = [] } = useQuery({
     queryKey: ["mm-rel-contrib"],
     queryFn: async () => {
@@ -118,7 +105,7 @@ export function MissoesRelatorioTab({ mesRef, cotacao }: Props) {
     valor: formatCurrency(Number(d.valor || 0)),
   });
   const m = (sel: string[], v: string) => sel.length === 0 || sel.includes(v);
-  const lancamentosOrd = ordenarLancamentos(lancamentos);
+  const lancamentosOrd = ordenarLancamentos(lancamentos, ordemNome);
   const lancamentosFiltrados = lancamentosOrd.filter((l: any) => {
     const v = lancRow(l);
     return m(lancFiltros.data, v.data) && m(lancFiltros.origem, v.origem) && m(lancFiltros.nome, v.nome) && m(lancFiltros.valor, v.valor);
@@ -169,7 +156,7 @@ export function MissoesRelatorioTab({ mesRef, cotacao }: Props) {
     y = (doc as any).lastAutoTable.finalY + 6;
 
     // Lançamentos
-    const lancamentosOrdenados = ordenarLancamentos(lancamentos);
+    const lancamentosOrdenados = ordenarLancamentos(lancamentos, ordemNome);
     if (lancamentosOrdenados.length > 0) {
       if (y > 240) { doc.addPage(); y = 18; }
       doc.setFontSize(11); doc.text("Lançamentos", 14, y); y += 2;
@@ -213,7 +200,7 @@ export function MissoesRelatorioTab({ mesRef, cotacao }: Props) {
 
   const handleExcel = async () => {
     const rows: any[] = [];
-    ordenarLancamentos(lancamentos).forEach((l: any) => {
+    ordenarLancamentos(lancamentos, ordemNome).forEach((l: any) => {
       rows.push({
         secao: `Lançamento (${l.origem})`,
         nome: l.member?.full_name || l.condominio?.name || l.nome_manual || "—",
@@ -271,7 +258,21 @@ export function MissoesRelatorioTab({ mesRef, cotacao }: Props) {
               <TableRow>
                 <TableHead><ColumnFilter label="Data" options={lancOpcoes.data} selected={lancFiltros.data} onChange={(v) => setLancFiltros({ ...lancFiltros, data: v })} /></TableHead>
                 <TableHead><ColumnFilter label="Origem" options={lancOpcoes.origem} selected={lancFiltros.origem} onChange={(v) => setLancFiltros({ ...lancFiltros, origem: v })} /></TableHead>
-                <TableHead><ColumnFilter label="Nome" options={lancOpcoes.nome} selected={lancFiltros.nome} onChange={(v) => setLancFiltros({ ...lancFiltros, nome: v })} /></TableHead>
+                <TableHead>
+                  <div className="flex items-center gap-1">
+                    <ColumnFilter label="Nome" options={lancOpcoes.nome} selected={lancFiltros.nome} onChange={(v) => setLancFiltros({ ...lancFiltros, nome: v })} />
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      className="h-6 w-6 shrink-0"
+                      onClick={() => setOrdemNome((atual) => atual === "asc" ? "desc" : "asc")}
+                      aria-label={ordemNome === "asc" ? "Ordem alfabética: A a Z" : "Ordem alfabética invertida: Z a A"}
+                      title={ordemNome === "asc" ? "A a Z — clique para inverter" : "Z a A — clique para inverter"}
+                    >
+                      {ordemNome === "asc" ? <ArrowDownAZ className="w-4 h-4" /> : <ArrowUpAZ className="w-4 h-4" />}
+                    </Button>
+                  </div>
+                </TableHead>
                 <TableHead className="text-right">
                   <div className="flex items-center justify-end gap-1">
                     <ColumnFilter label="Valor" options={lancOpcoes.valor} selected={lancFiltros.valor} onChange={(v) => setLancFiltros({ ...lancFiltros, valor: v })} align="end" />

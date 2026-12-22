@@ -284,6 +284,30 @@ const MinistryPage = () => {
     const n = new Date();
     return `${n.getFullYear()}-${String(n.getMonth() + 1).padStart(2, "0")}-01`;
   });
+  const [mmPeriodoPadrao] = useState(() => {
+    const hoje = new Date();
+    const ano = hoje.getFullYear();
+    const mes = hoje.getMonth();
+    const textoMes = String(mes + 1).padStart(2, "0");
+    const ultimoDia = new Date(ano, mes + 1, 0).getDate();
+    return {
+      inicio: `${ano}-${textoMes}-01`,
+      fim: `${ano}-${textoMes}-${String(ultimoDia).padStart(2, "0")}`,
+    };
+  });
+  const dataParametro = (chave: string, padrao: string) => {
+    const valor = searchParams.get(chave);
+    return valor && /^\d{4}-\d{2}-\d{2}$/.test(valor) ? valor : padrao;
+  };
+  const mmDataInicio = dataParametro("de", mmPeriodoPadrao.inicio);
+  const mmDataFim = dataParametro("ate", mmPeriodoPadrao.fim);
+  const setMmData = (chave: "de" | "ate", valor: string) => {
+    setSearchParams((prev) => {
+      const next = new URLSearchParams(prev);
+      next.set(chave, valor);
+      return next;
+    }, { replace: true });
+  };
   const [mmCotacao, setMmCotacaoState] = useState<number>(() => {
     try {
       const saved = localStorage.getItem("mm-cotacao-mzn");
@@ -682,11 +706,25 @@ const MinistryPage = () => {
                   <MissoesLancamentosTab mesRef={mmMesRef} cotacao={mmCotacao} />
                 </TabsContent>
                 <TabsContent value="despesas" forceMount className={activeTab !== "despesas" ? "hidden" : ""}>
-                  <MissoesFiltroHeader mesRef={mmMesRef} onMesRefChange={setMmMesRef} cotacao={mmCotacao} onCotacaoChange={setMmCotacao} />
-                  <MissoesDespesasTab mesRef={mmMesRef} cotacao={mmCotacao} />
+                  <MissoesFiltroHeader
+                    mesRef={mmMesRef}
+                    onMesRefChange={setMmMesRef}
+                    cotacao={mmCotacao}
+                    onCotacaoChange={setMmCotacao}
+                    dataInicio={mmDataInicio}
+                    dataFim={mmDataFim}
+                    onDataInicioChange={(valor) => setMmData("de", valor)}
+                    onDataFimChange={(valor) => setMmData("ate", valor)}
+                  />
+                  <MissoesDespesasTab dataInicio={mmDataInicio} dataFim={mmDataFim} cotacao={mmCotacao} />
                 </TabsContent>
                 <TabsContent value="fechamento" forceMount className={activeTab !== "fechamento" ? "hidden" : ""}>
-                  <MissoesFechamentoTab />
+                  <MissoesFechamentoTab
+                    dataInicio={mmDataInicio}
+                    dataFim={mmDataFim}
+                    onDataInicioChange={(valor) => setMmData("de", valor)}
+                    onDataFimChange={(valor) => setMmData("ate", valor)}
+                  />
                 </TabsContent>
                 <TabsContent value="relatorio" forceMount className={activeTab !== "relatorio" ? "hidden" : ""}>
                   <MissoesFiltroHeader mesRef={mmMesRef} onMesRefChange={setMmMesRef} cotacao={mmCotacao} onCotacaoChange={setMmCotacao} />
@@ -701,7 +739,12 @@ const MinistryPage = () => {
                   <MissoesContribuintesTab />
                 </TabsContent>
                 <TabsContent value="fechamento" forceMount className={activeTab !== "fechamento" ? "hidden" : ""}>
-                  <MissoesFechamentoTab />
+                  <MissoesFechamentoTab
+                    dataInicio={mmDataInicio}
+                    dataFim={mmDataFim}
+                    onDataInicioChange={(valor) => setMmData("de", valor)}
+                    onDataFimChange={(valor) => setMmData("ate", valor)}
+                  />
                 </TabsContent>
                 </>)}
               </>

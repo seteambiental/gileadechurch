@@ -1,3 +1,8 @@
+# Missões Moçambique
+- [x] Substituir o filtro somente mensal por De/Até nas abas Despesas e Fechamento.
+- [x] Adicionar ordenação A–Z e Z–A na coluna Nome do Relatório, também nas exportações.
+- [x] Concluir a conferência autenticada das três abas sem alterar dados reais.
+
 # Acesso e Ação Social
 - [x] Em Nova Família sem vínculo com o cadastro geral, oferecer Salvar e criar membros, pedindo os dados obrigatórios que faltam do responsável e dos demais integrantes.
 - [x] Salvar a família e criar apenas as fichas das pessoas externas, mantendo os integrantes já cadastrados vinculados, sem duplicar membros.
