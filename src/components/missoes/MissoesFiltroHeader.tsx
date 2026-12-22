@@ -20,6 +20,8 @@ interface Props {
   dataFim?: string;
   onDataInicioChange?: (v: string) => void;
   onDataFimChange?: (v: string) => void;
+  rotuloDataFim?: string;
+  idPeriodo?: string;
 }
 
 export function MissoesFiltroHeader({
@@ -31,6 +33,8 @@ export function MissoesFiltroHeader({
   dataFim,
   onDataInicioChange,
   onDataFimChange,
+  rotuloDataFim = "Até",
+  idPeriodo = "mm-despesas",
 }: Props) {
   const mesInput = mesRef.slice(0, 7); // YYYY-MM
   const [refreshing, setRefreshing] = useState(false);
@@ -77,9 +81,9 @@ export function MissoesFiltroHeader({
           {dataInicio && dataFim && onDataInicioChange && onDataFimChange ? (
             <div className="flex flex-col sm:flex-row gap-3">
               <div>
-                <Label htmlFor="mm-despesas-de" className="text-xs text-muted-foreground">De</Label>
+                <Label htmlFor={`${idPeriodo}-de`} className="text-xs text-muted-foreground">De</Label>
                 <Input
-                  id="mm-despesas-de"
+                  id={`${idPeriodo}-de`}
                   type="date"
                   value={dataInicio}
                   max={dataFim}
@@ -88,9 +92,9 @@ export function MissoesFiltroHeader({
                 />
               </div>
               <div>
-                <Label htmlFor="mm-despesas-ate" className="text-xs text-muted-foreground">Até</Label>
+                <Label htmlFor={`${idPeriodo}-fim`} className="text-xs text-muted-foreground">{rotuloDataFim}</Label>
                 <Input
-                  id="mm-despesas-ate"
+                  id={`${idPeriodo}-fim`}
                   type="date"
                   value={dataFim}
                   min={dataInicio}

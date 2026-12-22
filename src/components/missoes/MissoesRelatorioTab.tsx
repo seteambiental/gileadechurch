@@ -7,7 +7,6 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { Badge } from "@/components/ui/badge";
 import { formatCurrency } from "@/lib/masks";
 import { format } from "date-fns";
-import { ptBR } from "date-fns/locale";
 import { parseLocalDate } from "@/lib/date-utils";
 import { ArrowDownAZ, ArrowUpAZ, FileText, FileSpreadsheet, X } from "lucide-react";
 import jsPDF from "jspdf";
@@ -16,9 +15,9 @@ import { savePDF, exportGenericToExcel } from "@/lib/export";
 import { ordenarLancamentos, type OrdemNome } from "@/lib/missoes-relatorio";
 import { ColumnFilter } from "./ColumnFilter";
 
-interface Props { mesRef: string; cotacao: number }
+interface Props { dataInicio: string; dataFim: string; cotacao: number }
 
-export function MissoesRelatorioTab({ mesRef, cotacao }: Props) {
+export function MissoesRelatorioTab({ dataInicio, dataFim, cotacao }: Props) {
   const emptyLancFiltros = { data: [] as string[], origem: [] as string[], nome: [] as string[], valor: [] as string[] };
   const emptyDespFiltros = { data: [] as string[], categoria: [] as string[], descricao: [] as string[], valor: [] as string[] };
   const [lancFiltros, setLancFiltros] = useState(emptyLancFiltros);
@@ -36,35 +35,38 @@ export function MissoesRelatorioTab({ mesRef, cotacao }: Props) {
   });
 
   const { data: contribuicoes = [] } = useQuery({
-    queryKey: ["mm-rel-contribuicoes", mesRef],
+    queryKey: ["mm-rel-contribuicoes", dataInicio, dataFim],
     queryFn: async () => {
       const { data } = await supabase
         .from("missoes_mocambique_contribuicoes")
         .select("*")
-        .eq("mes_referencia", mesRef);
+        .gte("data_pagamento", dataInicio)
+        .lte("data_pagamento", dataFim);
       return data || [];
     },
   });
 
   const { data: lancamentos = [] } = useQuery({
-    queryKey: ["mm-rel-lancamentos", mesRef],
+    queryKey: ["mm-rel-lancamentos", dataInicio, dataFim],
     queryFn: async () => {
       const { data } = await supabase
         .from("missoes_mocambique_lancamentos")
         .select("*, member:members(full_name), condominio:condominios(name)")
-        .eq("mes_referencia", mesRef)
+        .gte("data_lancamento", dataInicio)
+        .lte("data_lancamento", dataFim)
         .order("data_lancamento");
       return data || [];
     },
   });
 
   const { data: despesas = [] } = useQuery({
-    queryKey: ["mm-rel-despesas", mesRef],
+    queryKey: ["mm-rel-despesas", dataInicio, dataFim],
     queryFn: async () => {
       const { data } = await supabase
         .from("missoes_mocambique_despesas")
         .select("*")
-        .eq("mes_referencia", mesRef)
+        .gte("data_despesa", dataInicio)
+        .lte("data_despesa", dataFim)
         .order("data_despesa");
       return data || [];
     },
@@ -81,7 +83,7 @@ export function MissoesRelatorioTab({ mesRef, cotacao }: Props) {
     return { totalFixos, totalMembros, totalCond, totalManual, totalArrecadado, totalDespesas, saldo };
   }, [contribuicoes, lancamentos, despesas]);
 
-  const mesLabel = format(parseLocalDate(mesRef), "MMMM 'de' yyyy", { locale: ptBR });
+  const periodoLabel = `${format(parseLocalDate(dataInicio), "dd/MM/yyyy")} a ${format(parseLocalDate(dataFim), "dd/MM/yyyy")}`;
 
   const totalMZN = totaisCalc.totalArrecadado * cotacao;
   const fmtMZN = (v: number) => `MZN ${v.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
@@ -132,7 +134,7 @@ export function MissoesRelatorioTab({ mesRef, cotacao }: Props) {
   const handlePDF = () => {
     const doc = new jsPDF({ orientation: "portrait" });
     doc.setFontSize(16);
-    doc.text(`Relatório Missões Moçambique — ${mesLabel}`, 14, 18);
+    doc.text(`Relatório Missões Moçambique — ${periodoLabel}`, 14, 18);
     doc.setFontSize(9);
     doc.setTextColor(100);
     doc.text(`Gerado em ${new Date().toLocaleString("pt-BR")}`, 14, 25);
@@ -179,7 +181,7 @@ export function MissoesRelatorioTab({ mesRef, cotacao }: Props) {
     // Despesas
     if (despesas.length > 0) {
       if (y > 240) { doc.addPage(); y = 18; }
-      doc.setFontSize(11); doc.text("Despesas do mês", 14, y); y += 2;
+      doc.setFontSize(11); doc.text("Despesas do período", 14, y); y += 2;
       autoTable(doc, {
         startY: y,
         head: [["Data", "Categoria", "Descrição", "Forma", "Valor"]],
@@ -195,7 +197,7 @@ export function MissoesRelatorioTab({ mesRef, cotacao }: Props) {
       });
     }
 
-    savePDF(doc, `Relatorio_Missoes_${mesRef.slice(0, 7)}.pdf`);
+    savePDF(doc, `Relatorio_Missoes_${dataInicio}_a_${dataFim}.pdf`);
   };
 
   const handleExcel = async () => {
@@ -224,7 +226,7 @@ export function MissoesRelatorioTab({ mesRef, cotacao }: Props) {
         { header: "Valor (R$)", accessor: (r: any) => r.valor, type: "currency" as const },
         { header: "Detalhes", accessor: (r: any) => r.info },
       ],
-      `Relatorio_Missoes_${mesRef.slice(0, 7)}`,
+      `Relatorio_Missoes_${dataInicio}_a_${dataFim}`,
       "Relatório",
     );
   };
@@ -232,7 +234,7 @@ export function MissoesRelatorioTab({ mesRef, cotacao }: Props) {
   return (
     <div className="space-y-4">
       <div className="flex justify-between items-center flex-wrap gap-2">
-        <h3 className="text-lg font-semibold">Relatório de {mesLabel}</h3>
+        <h3 className="text-lg font-semibold">Relatório de {periodoLabel}</h3>
         <div className="flex gap-2">
           <Button variant="outline" onClick={handleExcel}><FileSpreadsheet className="w-4 h-4 mr-1" />Excel</Button>
           <Button onClick={handlePDF}><FileText className="w-4 h-4 mr-1" />PDF</Button>
@@ -251,7 +253,7 @@ export function MissoesRelatorioTab({ mesRef, cotacao }: Props) {
       </div>
 
       <Card>
-        <CardHeader><CardTitle className="text-base">Lançamentos do mês</CardTitle></CardHeader>
+        <CardHeader><CardTitle className="text-base">Lançamentos do período</CardTitle></CardHeader>
         <CardContent className="p-0">
           <Table>
             <TableHeader>
@@ -302,7 +304,7 @@ export function MissoesRelatorioTab({ mesRef, cotacao }: Props) {
       </Card>
 
       <Card>
-        <CardHeader><CardTitle className="text-base">Despesas do mês</CardTitle></CardHeader>
+        <CardHeader><CardTitle className="text-base">Despesas do período</CardTitle></CardHeader>
         <CardContent className="p-0">
           <Table>
             <TableHeader>

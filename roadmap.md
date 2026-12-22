@@ -1,4 +1,5 @@
 # Missões Moçambique
+- [x] Aplicar o período De/Para também ao Relatório, aos totais e às exportações.
 - [x] Substituir o filtro somente mensal por De/Até nas abas Despesas e Fechamento.
 - [x] Adicionar ordenação A–Z e Z–A na coluna Nome do Relatório, também nas exportações.
 - [x] Concluir a conferência autenticada das três abas sem alterar dados reais.

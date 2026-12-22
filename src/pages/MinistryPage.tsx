@@ -727,8 +727,19 @@ const MinistryPage = () => {
                   />
                 </TabsContent>
                 <TabsContent value="relatorio" forceMount className={activeTab !== "relatorio" ? "hidden" : ""}>
-                  <MissoesFiltroHeader mesRef={mmMesRef} onMesRefChange={setMmMesRef} cotacao={mmCotacao} onCotacaoChange={setMmCotacao} />
-                  <MissoesRelatorioTab mesRef={mmMesRef} cotacao={mmCotacao} />
+                  <MissoesFiltroHeader
+                    mesRef={mmMesRef}
+                    onMesRefChange={setMmMesRef}
+                    cotacao={mmCotacao}
+                    onCotacaoChange={setMmCotacao}
+                    dataInicio={mmDataInicio}
+                    dataFim={mmDataFim}
+                    onDataInicioChange={(valor) => setMmData("de", valor)}
+                    onDataFimChange={(valor) => setMmData("ate", valor)}
+                    rotuloDataFim="Para"
+                    idPeriodo="mm-relatorio"
+                  />
+                  <MissoesRelatorioTab dataInicio={mmDataInicio} dataFim={mmDataFim} cotacao={mmCotacao} />
                 </TabsContent>
                 <TabsContent value="config" forceMount className={activeTab !== "config" ? "hidden" : ""}>
                   <MissoesConfigTab />
